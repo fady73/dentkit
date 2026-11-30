@@ -20,6 +20,7 @@ export const NOUNS = {
   tooth: { one: "سنة", two: "سنتين", few: "سنان", oneSuffix: "واحدة" },
   unit: { one: "وحدة", two: "وحدتين", few: "وحدات", oneSuffix: "واحدة" },
   file: { one: "ملف", two: "ملفين", few: "ملفات", oneSuffix: "واحد" },
+  payment: { one: "دفعة", two: "دفعتين", few: "دفعات", oneSuffix: "واحدة" },
 } as const satisfies Record<string, ArabicNoun>;
 
 type PluralForm = "one" | "two" | "few" | "other";

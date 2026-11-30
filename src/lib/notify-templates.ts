@@ -5,6 +5,7 @@
 import { formatEGP } from "@/lib/domain/billing";
 import { DOCTOR_REQUESTS_HREF, resolveLegacyInternalUrl } from "@/lib/doctor-requests-url";
 import { orderCode } from "@/lib/types";
+import { NOUNS, formatCount } from "@/lib/domain/arabic";
 
 // للمالك بس
 export const OWNER_ONLY_KINDS = [
@@ -119,7 +120,7 @@ function tagOf(kind: string, params: NotifyParams, ...keys: string[]): string {
 }
 
 const dayWord = (n: number) => (n === 1 ? "يوم" : n === 2 ? "يومين" : n >= 3 && n <= 10 ? "أيام" : "يوم");
-const ordersWord = (n: number) => (n === 1 ? "طلب واحد" : n === 2 ? "طلبين" : n >= 3 && n <= 10 ? `${n} طلبات` : `${n} طلب`);
+const ordersWord = (n: number) => formatCount(n, NOUNS.order);
 
 function doctorLabel(params: NotifyParams): string {
   const name = str(params, "doctorName", 40);

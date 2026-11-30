@@ -62,6 +62,7 @@ import { seesMoney } from "@/lib/domain/status";
 import { LAB_PAGE_ORIGIN_LABEL } from "@/lib/lab-page-orders";
 import { labPageOrderIds } from "@/lib/lab-page-orders-server";
 import { loadAssignees } from "@/lib/assignees";
+import { NOUNS, formatCount } from "@/lib/domain/arabic";
 
 type OrderDetail = {
   id: string;
@@ -223,7 +224,7 @@ export default async function OrderPage({
         <Banner tone="danger">الطلب اتسجل، بس الملف ما اترفعش. جوجل درايف بتاعك امتلى. فضي مساحة أو زود مساحة الحساب وبعدين ارفع الملف تاني.</Banner>
       ) : null}
       {query.uploadFailed ? (
-        <Banner tone="warn">الطلب اتسجل لكن {query.uploadFailed} ملف ما اترفعش (الحد 15 ميجا للملف).</Banner>
+        <Banner tone="warn">الطلب اتسجل لكن {formatCount(Number(query.uploadFailed) || 0, NOUNS.file)} ما اترفعش (الحد 15 ميجا للملف).</Banner>
       ) : null}
       {query.error ? <Banner tone="danger">{query.error}</Banner> : null}
 
@@ -621,7 +622,7 @@ export default async function OrderPage({
               <div className="flex items-center justify-between">
                 <h2 className="text-xl font-semibold">المرفقات</h2>
                 <span className="text-xs font-semibold text-h-6e7978">
-                  {signedFiles.length ? `${signedFiles.length} ملف` : "مفيش ملفات"}
+                  {signedFiles.length ? formatCount(signedFiles.length, NOUNS.file) : "مفيش ملفات"}
                 </span>
               </div>
               {signedFiles.length ? (

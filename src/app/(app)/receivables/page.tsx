@@ -12,6 +12,7 @@ import { cairoToday, formatDateAr, monthBounds, monthKeyOf, monthLabel } from "@
 import { whatsAppLink } from "@/lib/domain/phone";
 import { withLabSignature } from "@/lib/domain/messages";
 import { computeReceivable, receivableStatus, type Receivable, type ReceivableStatus } from "@/lib/domain/receivables";
+import { NOUNS, formatCount } from "@/lib/domain/arabic";
 
 export const metadata = { title: "المستحقات | DentKit" };
 
@@ -87,13 +88,13 @@ export default async function ReceivablesPage({ searchParams }: { searchParams: 
   };
 
   const kpis = [
-    { label: "إجمالي المستحق على الأطباء", value: formatEGP(totalDue), hint: `${unpaidRows.length} دكتور عليهم باقي`, icon: Wallet, tone: "text-ink" },
+    { label: "إجمالي المستحق على الأطباء", value: formatEGP(totalDue), hint: `${formatCount(unpaidRows.length, NOUNS.doctor)} عليهم باقي`, icon: Wallet, tone: "text-ink" },
     ...(creditRows.length
       ? [
           {
             label: "أرصدة الأطباء عندنا",
             value: formatEGP(totalCredit),
-            hint: `${creditRows.length} دكتور دفعوا زيادة (بتتخصم من فواتيرهم الجاية)`,
+            hint: `${formatCount(creditRows.length, NOUNS.doctor)} دفعوا زيادة (بتتخصم من فواتيرهم الجاية)`,
             icon: BadgeCheck,
             tone: "text-ok",
           },
@@ -102,7 +103,7 @@ export default async function ReceivablesPage({ searchParams }: { searchParams: 
     {
       label: "متأخر من شهور فاتت",
       value: formatEGP(overdueAmount),
-      hint: overdueRows.length ? `${overdueRows.length} دكتور متأخرين` : "مفيش متأخرات",
+      hint: overdueRows.length ? `${formatCount(overdueRows.length, NOUNS.doctor)} متأخرين` : "مفيش متأخرات",
       icon: AlertTriangle,
       tone: overdueAmount > 0 ? "text-danger" : "text-ok",
     },

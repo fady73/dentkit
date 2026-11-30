@@ -6,6 +6,7 @@ import { CloudUpload, Download, FileBox, FileText, X } from "lucide-react";
 import { addFiles, deleteFile } from "@/app/(app)/orders/actions";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { buttonClass } from "@/components/ui";
+import { NOUNS, formatCount } from "@/lib/domain/arabic";
 
 export type OrderFileItem = {
   id: string;
@@ -157,7 +158,7 @@ export function OrderFileUpload({ orderId }: { orderId: string }) {
           </span>
         </button>
         <button type="submit" disabled={pending || names.length === 0} className={buttonClass("primary")}>
-          {pending ? "جاري الرفع..." : names.length > 1 ? `رفع ${names.length} ملفات` : "رفع الملف"}
+          {pending ? "جاري الرفع..." : names.length > 1 ? `رفع ${formatCount(names.length, NOUNS.file)}` : "رفع الملف"}
         </button>
       </div>
       {state?.error ? (

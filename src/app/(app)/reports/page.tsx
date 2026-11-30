@@ -29,6 +29,7 @@ import {
   type ExpenseCategory,
 } from "@/lib/domain/expenses";
 import { addExpense, addRecurringExpense, deleteExpense, deleteRecurringExpense } from "./actions";
+import { NOUNS, formatCount } from "@/lib/domain/arabic";
 
 const TREND_MONTHS = 6;
 
@@ -171,7 +172,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const { cashProfit, billedProfit } = profitSummary({ billed, collected, expenses: expensesTotal });
 
   const kpis = [
-    { label: "الإيراد (المفوتر)", value: formatEGP(billed), hint: `${deliveredCount} طلب اتسلم`, tone: "text-brand" },
+    { label: "الإيراد (المفوتر)", value: formatEGP(billed), hint: `${formatCount(deliveredCount, NOUNS.order)} اتسلم`, tone: "text-brand" },
     { label: "المحصّل", value: formatEGP(collected), hint: `متبقي ${formatEGP(Math.max(arrearsTotal, 0))}`, tone: "text-h-446463" },
     { label: "المصروفات", value: formatEGP(expensesTotal), hint: `${expenses.length} بند`, tone: "text-warn" },
     {

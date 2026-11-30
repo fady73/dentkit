@@ -81,11 +81,11 @@ export default async function SubscriptionPage() {
         : "التجديد بيتم من خلالنا: كلّمنا قبل ما الاشتراك ينتهي وبنمدده لك. ومفيش خصم تلقائي.";
 
   const remainingText = !isPaid
-    ? `${freeDaysLeft} يوم`
+    ? formatCount(freeDaysLeft, NOUNS.day)
     : isPaid && !expired && access.daysLeft !== null
       ? access.daysLeft === 0
         ? "ينتهي النهارده"
-        : `${access.daysLeft} يوم`
+        : formatCount(access.daysLeft, NOUNS.day)
       : "—";
 
   const stats = [
@@ -126,7 +126,7 @@ export default async function SubscriptionPage() {
       ) : null}
       {expiringSoon && !cancelRequested ? (
         <Banner tone="warn">
-          اشتراكك هينتهي {access.daysLeft === 0 ? "النهارده" : `بعد ${access.daysLeft} يوم`}. كلّمنا قبل كده عشان ما يرجعش لباقة التجربة.
+          اشتراكك هينتهي {access.daysLeft === 0 ? "النهارده" : `بعد ${formatCount(access.daysLeft ?? 0, NOUNS.day)}`}. كلّمنا قبل كده عشان ما يرجعش لباقة التجربة.
         </Banner>
       ) : null}
 

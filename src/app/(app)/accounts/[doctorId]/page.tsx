@@ -41,6 +41,7 @@ import { FeatureLock } from "@/components/feature-lock";
 import { getLabAccess } from "@/lib/plan-access";
 import { hasFeature } from "@/lib/plans";
 import { deletePayment, logPaymentReminder, recordPayment, refundDoctorCredit } from "../actions";
+import { NOUNS, formatCount } from "@/lib/domain/arabic";
 
 type ClaimRow = {
   id: string;
@@ -413,7 +414,7 @@ export default async function InvoicePage({
                   <span className="size-2 rounded-full bg-brand" />
                   بيان الأعمال والتركيبات
                 </h3>
-                <span className="text-[13px] text-muted">{orderItems.length} طلبات مكتملة</span>
+                <span className="text-[13px] text-muted">{formatCount(orderItems.length, NOUNS.order)} مكتملة</span>
               </div>
               <div className="overflow-x-auto rounded-xl border border-line">
                 <table className="table-cards w-full border-collapse">
@@ -499,7 +500,7 @@ export default async function InvoicePage({
                 <span className="size-2 rounded-full bg-accent" />
                 سجل الدفعات المستلمة
               </h3>
-              <span className="text-[13px] text-muted">{(payments ?? []).length} دفعات</span>
+              <span className="text-[13px] text-muted">{formatCount((payments ?? []).length, NOUNS.payment)}</span>
             </div>
             {(payments ?? []).length ? (
               <div className="overflow-x-auto rounded-xl border border-line">

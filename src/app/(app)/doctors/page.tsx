@@ -12,6 +12,7 @@ import { cairoToday, formatRelativeDay } from "@/lib/domain/dates";
 import { formatPhone } from "@/lib/domain/phone";
 import { seesMoney } from "@/lib/domain/status";
 import { listDoctorDirectory } from "@/lib/doctor-directory";
+import { NOUNS, formatCount } from "@/lib/domain/arabic";
 
 export const metadata = { title: "الأطباء | DentKit" };
 
@@ -79,7 +80,7 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Prom
           <span className="flex items-center gap-3">
             الأطباء
             <span className="rounded-full bg-h-e6f4f3 px-2.5 py-0.5 text-[13px] font-medium text-brand">
-              {all.length} دكتور
+              {formatCount(all.length, NOUNS.doctor)}
             </span>
           </span>
         }

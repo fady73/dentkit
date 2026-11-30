@@ -11,6 +11,7 @@ import { catalogNames, getCatalog } from "@/lib/queries";
 import { addDays, cairoToday, formatDateAr, isValidIsoDate } from "@/lib/domain/dates";
 import { formatTeeth } from "@/lib/domain/teeth";
 import { orderCode } from "@/lib/types";
+import { NOUNS, formatCount } from "@/lib/domain/arabic";
 
 export const metadata = { title: "إذن التسليم | DentKit" };
 
@@ -103,7 +104,7 @@ async function DeliveryPageLegacy({ searchParams }: { searchParams: Promise<{ d?
 
           <span className="inline-flex items-center gap-1.5 rounded-full bg-h-c3e7e4 px-3 py-1 text-xs font-medium text-h-486867">
             <span className="size-2 animate-pulse rounded-full bg-brand" />
-            {rows.length ? `${rows.length} طلبات جاهزة للتسليم` : "لا طلبات مجدولة"}
+            {rows.length ? `${formatCount(rows.length, NOUNS.order)} جاهز للتسليم` : "مفيش طلبات مجدولة"}
           </span>
         </div>
 

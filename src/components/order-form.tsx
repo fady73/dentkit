@@ -32,6 +32,7 @@ import { orderQuantity, parsePriceInput, round2, type UnitType } from "@/lib/dom
 import { bridgePontics, formatTeethUniversal, normalizeTeeth, teethOfJaw } from "@/lib/domain/teeth";
 import type { CatalogRow } from "@/lib/types";
 import { createOrder, type OrderFormState } from "@/app/(app)/orders/actions";
+import { NOUNS, formatCount } from "@/lib/domain/arabic";
 
 type Props = {
   doctors: { id: string; name: string; clinic: string | null }[];
@@ -233,10 +234,10 @@ export function OrderForm({
     dueDays === null
       ? undefined
       : dueDays > 0
-        ? `متبقي ${dueDays} يوم تشغيلي`
+        ? `متبقي ${formatCount(dueDays, NOUNS.day)}`
         : dueDays === 0
           ? "التسليم النهارده"
-          : `متأخر ${-dueDays} يوم`;
+          : `متأخر ${formatCount(-dueDays, NOUNS.day)}`;
 
   const shadeInfo = SHADE_INFO[shade];
 
@@ -808,7 +809,7 @@ export function OrderForm({
             <Label
               aside={
                 <span className="rounded bg-h-e0e8ff px-2 py-0.5 text-[11px] font-medium text-brand">
-                  {files.length ? `${files.length} ملف مرفوع` : "اختياري"}
+                  {files.length ? `${formatCount(files.length, NOUNS.file)} مرفوع` : "اختياري"}
                 </span>
               }
             >
@@ -947,14 +948,14 @@ export function OrderForm({
                       <>
                         الأسنان المختارة:{" "}
                         <span dir="ltr">{[...teeth].sort((a, b) => Number(a) - Number(b)).join("، ")}</span>{" "}
-                        <span className="font-medium text-muted">({teeth.length} وحدات)</span>
+                        <span className="font-medium text-muted">({formatCount(teeth.length, NOUNS.unit)})</span>
                       </>
                     ) : (
                       "لم يتم تحديد أسنان بعد (انقر على السن المطلوب)"
                     )}
                   </p>
                   <p className="text-[11px] text-muted">
-                    العدد الإجمالي: {teeth.length} وحدة
+                    العدد الإجمالي: {formatCount(teeth.length, NOUNS.unit)}
                     {teeth.length ? (
                       <>
                         {" • "}Universal: <span dir="ltr">{formatTeethUniversal(teeth)}</span>
@@ -1014,7 +1015,7 @@ export function OrderForm({
         <span className="hidden items-center gap-2 text-[13px] text-muted md:flex">
           <span className={clsx("size-2 rounded-full", ready ? "animate-pulse bg-brand" : "bg-h-d0d5dd")} />
           {ready
-            ? `جاهز للتسجيل: ${teeth.length} وحدة سنية${dueDays !== null && dueDays >= 0 ? `، تسليم بعد ${dueDays} يوم` : ""}`
+            ? `جاهز للتسجيل: ${formatCount(teeth.length, NOUNS.unit)}${dueDays !== null && dueDays > 0 ? `، تسليم بعد ${formatCount(dueDays, NOUNS.day)}` : dueDays === 0 ? "، تسليم النهارده" : ""}`
             : "أكمل الحقول المطلوبة (*) وحدد الأسنان على المجسم"}
         </span>
         <div className="flex items-center gap-2">
@@ -1047,7 +1048,7 @@ export function OrderForm({
             <Loader2 size={32} className="animate-spin text-brand" />
             <p className="font-semibold text-ink">جاري تسجيل الطلب...</p>
             <p className="text-[13px] text-muted">
-              {files.length > 0 ? `بنرفع ${files.length} ملف، ممكن ياخد لحظات. ` : ""}
+              {files.length > 0 ? `بنرفع ${formatCount(files.length, NOUNS.file)}، ممكن ياخد لحظات. ` : ""}
               متقفلش الصفحة.
             </p>
           </div>

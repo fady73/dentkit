@@ -41,6 +41,7 @@ import { formatEGP, remaining, sum } from "@/lib/domain/billing";
 import { cairoToday, formatDateAr, formatDateTimeAr, monthBounds, monthKeyOf, monthLabel } from "@/lib/domain/dates";
 import { formatPhone, whatsAppLink } from "@/lib/domain/phone";
 import { updateDoctor, savePrices } from "../actions";
+import { NOUNS, formatCount } from "@/lib/domain/arabic";
 
 const METHOD_LABELS: Record<string, string> = { cash: "نقدي", transfer: "تحويل", instapay: "إنستاباي" };
 
@@ -540,7 +541,7 @@ async function DoctorOrders({
     <Card className="overflow-hidden border-transparent">
       <div className="flex items-center justify-between bg-h-f1f3ff/60 px-6 py-4">
         <h2 className="text-lg font-semibold">آخر الطلبات</h2>
-        {rows.length ? <span className="rounded-full bg-h-e9edff px-2.5 py-0.5 text-xs font-medium">{rows.length} طلب</span> : null}
+        {rows.length ? <span className="rounded-full bg-h-e9edff px-2.5 py-0.5 text-xs font-medium">{formatCount(rows.length, NOUNS.order)}</span> : null}
       </div>
       {rows.length ? (
         <DoctorOrdersList rows={rowsWithPaid} names={names} showPrice={isOwner} today={today} />

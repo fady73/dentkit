@@ -8,6 +8,7 @@ import { buttonClass } from "@/components/ui";
 import { formatDateTimeAr } from "@/lib/domain/dates";
 import type { PendingReviewItem } from "@/lib/lab-page-orders";
 import { dismissLabPageRequest, retryLabPageRequest, type RequestActionResult } from "@/app/(app)/orders/request-actions";
+import { NOUNS, formatCount } from "@/lib/domain/arabic";
 
 // طلبات صفحة المعمل اللي ما نزلتش أوردر لوحدها (حد الباقة، الحد اليومي، مشكلة). المالك يحوّلها أو يتجاهلها.
 // مفيش موبايل دكتور ولا أسعار هنا (الفني بيشوف القايمة من غير أزرار).
@@ -88,7 +89,7 @@ export function LabPagePendingStrip({
                   {item.patientName ? <span className="text-muted"> · {item.patientName}</span> : null}
                 </p>
                 <p className="mt-0.5 text-[12px] text-muted">
-                  {[item.services.join("، "), item.teethCount ? `${item.teethCount} سنة` : "", formatDateTimeAr(item.createdAt)]
+                  {[item.services.join("، "), item.teethCount ? formatCount(item.teethCount, NOUNS.tooth) : "", formatDateTimeAr(item.createdAt)]
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
