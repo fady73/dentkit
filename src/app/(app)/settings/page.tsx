@@ -73,20 +73,32 @@ const PAY_METHOD_FIELDS: {
   placeholder: string;
   accountName?: string;
 }[] = [
-  { kind: "instapay", hint: "عنوان الدفع أو الرقم", handleLabel: "عنوان InstaPay", placeholder: "اسم المستخدم أو الرقم" },
-  { kind: "vodafone_cash", hint: "رقم المحفظة", handleLabel: "رقم فودافون كاش", placeholder: "01012345678" },
+  {
+    kind: "instapay",
+    hint: "عنوان الدفع أو الرقم",
+    handleLabel: "عنوان InstaPay",
+    placeholder: "اسم المستخدم أو الرقم",
+    accountName: "اسم صاحب الحساب (اختياري)",
+  },
+  {
+    kind: "vodafone_cash",
+    hint: "رقم المحفظة",
+    handleLabel: "رقم فودافون كاش",
+    placeholder: "01012345678",
+    accountName: "اسم صاحب المحفظة (اختياري)",
+  },
   {
     kind: "bank_transfer",
     hint: "رقم الحساب أو IBAN",
     handleLabel: "رقم الحساب / IBAN",
     placeholder: "EG00 0000 0000 0000 0000 0000 0000",
-    accountName: "اسم البنك وصاحب الحساب",
+    accountName: "اسم البنك وصاحب الحساب (اختياري)",
   },
   {
     kind: "other",
     hint: "أي طريقة تانية، والدكتور يكتب اسمها وهو بيرفع الإيصال",
-    handleLabel: "تعليمات تظهر للدكتور",
-    placeholder: "مثلًا: إيداع في الفرع",
+    handleLabel: "اسم الطريقة",
+    placeholder: "مثلًا: إيداع في فرع البنك",
   },
 ];
 
@@ -157,6 +169,13 @@ export default async function SettingsPage({
       supabase.from("lab_payment_methods").select("kind, handle, account_name, is_active").eq("lab_id", lab.id),
       getLabAccess(lab.id),
     ]);
+  // لوحدها عشان لو 050 لسه ما اتطبقتش الصفحة تفضل شغّالة
+  const { data: instructionsRow, error: instructionsError } = await supabase
+    .from("labs")
+    .select("payment_instructions")
+    .eq("id", lab.id)
+    .maybeSingle();
+  const paymentInstructions = (instructionsRow as { payment_instructions?: string | null } | null)?.payment_instructions ?? "";
   const governorate = (labExtra as { governorate?: string | null } | null)?.governorate ?? "";
   const payRows = (payResult.error ? [] : (payResult.data ?? [])) as {
     kind: string;
@@ -208,6 +227,29 @@ export default async function SettingsPage({
           فعّل الطرق اللي بتستقبل بيها الدفع. الدكتور بيشوفها في حسابه وبيرفع إيصال التحويل، وانت بتأكده من صفحة
           «التحويلات». قفل أي طريقة بيخبّيها عن الدكاترة من غير ما بياناتها تتمسح.
         </p>
+        {payRows.some((item) => item.is_active) ? null : (
+          <p className="rounded-xl bg-h-fffaeb px-4 py-3 text-[13px] font-medium leading-6 text-warn">
+            الدكاترة مش هيقدروا يرفعوا إيصالات لحد ما تفعّل طريقة دفع واحدة على الأقل.
+          </p>
+        )}
+        <Field
+          label="تعليمات للدكتور (اختياري)"
+          hint={
+            instructionsError
+              ? "الخانة دي محتاجة تحديث قاعدة البيانات 050."
+              : "بتظهر للدكتور في صفحة حسابه فوق أزرار الدفع. مثلًا: اكتب رقم الطلب في ملاحظة التحويل."
+          }
+        >
+          <textarea
+            name="payment_instructions"
+            defaultValue={paymentInstructions}
+            maxLength={500}
+            rows={3}
+            dir="auto"
+            disabled={Boolean(instructionsError)}
+            className={`${fieldClass} h-auto py-2.5`}
+          />
+        </Field>
         {PAY_METHOD_FIELDS.map((method) => {
           const row = payRows.find((item) => item.kind === method.kind);
           return (

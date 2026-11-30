@@ -81,6 +81,19 @@ export async function savePaymentMethods(_prev: ActionState, formData: FormData)
     }
   }
 
+  // التعليمات العامة للدكتور (labs.payment_instructions من 050). الخانة بتكون disabled لو 050 مش متطبقة فمبتتبعتش.
+  if (formData.has("payment_instructions")) {
+    const instructions = text(formData, "payment_instructions").slice(0, 500);
+    const { error: instructionsError } = await supabase
+      .from("labs")
+      .update({ payment_instructions: instructions || null })
+      .eq("id", ctx.lab.id);
+    if (instructionsError) {
+      console.error("[savePaymentMethods] instructions", instructionsError.message);
+      return fail("اتحفظت طرق الدفع، بس التعليمات ما اتحفظتش. اتأكد إن تحديث قاعدة البيانات 050 اتنفذ.");
+    }
+  }
+
   revalidatePath("/settings");
   revalidatePath("/payments/transfers");
   return { ok: "اتحفظت طرق الدفع." };

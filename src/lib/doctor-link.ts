@@ -22,6 +22,8 @@ export type DoctorLink = {
   labPhone: string | null;
   /** طرق الدفع اللي المعمل مفعّلها (تحصيل الدفع مفتوح لكل الباقات) */
   paymentMethods: DoctorPayMethod[];
+  /** تعليمات المعمل العامة للدفع (050)، بتظهر فوق أزرار الدفع. null لو مفيش. */
+  paymentInstructions: string | null;
   /** باقة المعمل الفعلية. استخدم hasFeature(doctor.access, ...) */
   access: LabAccess;
 };
@@ -49,7 +51,7 @@ export const resolveDoctorLink = cache(async (token: string): Promise<DoctorLink
     .maybeSingle();
   if (!doctor) return null;
 
-  const [labResult, planResult, methodsResult, suspended] = await Promise.all([
+  const [labResult, planResult, methodsResult, suspended, instructionsResult] = await Promise.all([
     admin.from("labs").select("name, phone").eq("id", doctor.lab_id).maybeSingle(),
     admin.from("labs").select("plan, plan_expires_at").eq("id", doctor.lab_id).maybeSingle(),
     admin
@@ -58,6 +60,8 @@ export const resolveDoctorLink = cache(async (token: string): Promise<DoctorLink
       .eq("lab_id", doctor.lab_id)
       .eq("is_active", true),
     isLabSuspended(admin, doctor.lab_id),
+    // لوحدها: لو 050 لسه ما اتطبقتش الاستعلام بيفشل لوحده من غير ما يوقّع بيانات المعمل
+    admin.from("labs").select("payment_instructions").eq("id", doctor.lab_id).maybeSingle(),
   ]);
   // المعمل الموقوف: لينك الدكتور بيبقى مش شغّال لحد ما الإيقاف يتفك
   if (suspended) return null;
@@ -78,6 +82,9 @@ export const resolveDoctorLink = cache(async (token: string): Promise<DoctorLink
     labName: labResult.data?.name ?? "",
     labPhone: labResult.data?.phone ?? null,
     paymentMethods,
+    paymentInstructions: instructionsResult.error
+      ? null
+      : ((instructionsResult.data as { payment_instructions?: string | null } | null)?.payment_instructions?.trim() || null),
     access,
   };
 });

@@ -49,7 +49,7 @@ export default async function TransfersPage({
   const filters = parseTransferFilters(await searchParams, today);
   const supabase = await createClient();
 
-  const [pageResult, summaryResult, doctorsResult] = await Promise.all([
+  const [pageResult, summaryResult, doctorsResult, activeMethods] = await Promise.all([
     supabase.rpc("payment_claims_page", {
       p_status: filters.status,
       p_doctor: filters.doctor,
@@ -67,7 +67,10 @@ export default async function TransfersPage({
       p_to: filters.to,
     }),
     supabase.from("doctors").select("id, name").order("name"),
+    // مفيش طريقة دفع مفعّلة = الدكاترة مش هيشوفوا مكان يرفعوا فيه إيصال
+    supabase.from("lab_payment_methods").select("kind", { count: "exact", head: true }).eq("is_active", true),
   ]);
+  const noActiveMethod = !activeMethods.error && (activeMethods.count ?? 0) === 0;
 
   if (pageResult.error) {
     return (
@@ -155,6 +158,17 @@ export default async function TransfersPage({
           </Link>
         }
       />
+
+      {noActiveMethod ? (
+        <div className="mb-4">
+          <Banner tone="warn">
+            الدكاترة مش هيقدروا يرفعوا إيصالات لحد ما تفعّل طريقة دفع.{" "}
+            <Link href="/settings?tab=payments" className="font-semibold underline">
+              فعّل طريقة دفع دلوقتي
+            </Link>
+          </Banner>
+        </div>
+      ) : null}
 
       <div className="space-y-3">
         <StatusTabs tabs={tabs} />

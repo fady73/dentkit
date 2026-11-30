@@ -135,6 +135,11 @@ export default async function DoctorAccountPage({
         </p>
         <div className="no-print mt-4 flex flex-col gap-2">
           <PrintButton label="تحميل PDF" />
+          {doctor.paymentMethods.length && doctor.paymentInstructions ? (
+            <p className="whitespace-pre-line rounded-xl bg-h-f1f3ff px-4 py-3 text-[13px] leading-6 text-ink" dir="auto">
+              {doctor.paymentInstructions}
+            </p>
+          ) : null}
           <PayButtons methods={doctor.paymentMethods} />
           {doctor.paymentMethods.length ? (
             <a
