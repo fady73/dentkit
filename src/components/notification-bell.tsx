@@ -8,6 +8,20 @@ import clsx from "clsx";
 import { createClient } from "@/lib/supabase/client";
 import { NotificationIcon } from "@/components/notification-icon";
 import { BELL_LIMIT, relativeTime, targetUrl, type NotificationItem } from "@/lib/notification-view";
+import { markNotificationsSeen } from "@/app/(app)/notifications/actions";
+
+/** تابات نفس المتصفح بتبلغ بعض لما الإشعارات تتقري (أسرع من Realtime وبيشتغل لو Realtime واقع) */
+const SYNC_CHANNEL = "dentkit-notifications";
+
+function broadcastSeen() {
+  try {
+    const channel = new BroadcastChannel(SYNC_CHANNEL);
+    channel.postMessage({ type: "seen" });
+    channel.close();
+  } catch {
+    // متصفح قديم: Realtime هيحدّث التابات التانية
+  }
+}
 
 const COLUMNS = "id, kind, title, body, url, read_at, created_at";
 const FALLBACK_SYNC_MS = 60_000;
@@ -41,6 +55,11 @@ export function NotificationBell({
     openRef.current = open;
   }, [open]);
 
+  // السيرفر بعت عدد جديد (بعد "علّم الكل كمقروء" أو التنقل): الحالة المحلية تمشي وراه بدل ما تفضل على القديم
+  useEffect(() => {
+    setCount(initialCount);
+  }, [initialCount]);
+
   const syncCount = useCallback(async () => {
     const supabase = createClient();
     let query = supabase
@@ -53,7 +72,7 @@ export function NotificationBell({
     if (!error) setCount(next ?? 0);
   }, [userId, hiddenKey]);
 
-  const syncItems = useCallback(async () => {
+  const syncItems = useCallback(async (): Promise<NotificationItem[] | null> => {
     const supabase = createClient();
     let query = supabase
       .from("lab_notifications")
@@ -65,10 +84,12 @@ export function NotificationBell({
     const { data, error } = await query;
     if (error) {
       setFailed(true);
-      return;
+      return null;
     }
     setFailed(false);
-    setItems((data ?? []) as NotificationItem[]);
+    const rows = (data ?? []) as NotificationItem[];
+    setItems(rows);
+    return rows;
   }, [userId, hiddenKey]);
 
   useEffect(() => {
@@ -92,6 +113,13 @@ export function NotificationBell({
     const interval = setInterval(() => {
       if (!connected.current && document.visibilityState === "visible") void syncCount();
     }, FALLBACK_SYNC_MS);
+    let tabs: BroadcastChannel | null = null;
+    try {
+      tabs = new BroadcastChannel(SYNC_CHANNEL);
+      tabs.onmessage = () => schedule();
+    } catch {
+      tabs = null;
+    }
     const onVisible = () => {
       if (document.visibilityState === "visible") void syncCount();
     };
@@ -99,6 +127,7 @@ export function NotificationBell({
 
     return () => {
       clearInterval(interval);
+      tabs?.close();
       document.removeEventListener("visibilitychange", onVisible);
       if (timer.current) clearTimeout(timer.current);
       void supabase.removeChannel(channel);
@@ -123,12 +152,27 @@ export function NotificationBell({
     };
   }, [open]);
 
+  // فتح القايمة = الإشعارات اللي ظهرت فيها اتشافت: بتتعلّم مقروءة (server action) والعدّاد بيقل على طول.
+  // النقطة "جديد" بتفضل ظاهرة لحد ما القايمة تتقفل عشان المستخدم يعرف إيه الجديد.
+  async function markShown(rows: NotificationItem[]) {
+    const unseen = rows.filter((row) => !row.read_at).map((row) => row.id);
+    if (!unseen.length) return;
+    setCount((value) => Math.max(0, value - unseen.length));
+    const result = await markNotificationsSeen(unseen).catch(() => ({ ok: false, marked: 0 }));
+    if (result.ok) broadcastSeen();
+    void syncCount();
+  }
+
   function toggle() {
     const next = !open;
     setOpen(next);
     if (next) {
-      void syncItems();
-      void syncCount();
+      void syncItems().then((rows) => {
+        if (rows) void markShown(rows);
+      });
+    } else {
+      // القايمة اتقفلت: اللي اتعلّم مقروء يبان مقروء المرة الجاية
+      setItems((prev) => prev?.map((row) => (row.read_at ? row : { ...row, read_at: new Date().toISOString() })) ?? prev);
     }
   }
 
@@ -143,7 +187,10 @@ export function NotificationBell({
         .update({ read_at: readAt })
         .eq("id", item.id)
         .is("read_at", null)
-        .then(() => syncCount());
+        .then(() => {
+          broadcastSeen();
+          void syncCount();
+        });
     }
     router.push(targetUrl(item.url));
   }
@@ -153,6 +200,7 @@ export function NotificationBell({
     setItems((prev) => prev?.map((row) => (row.read_at ? row : { ...row, read_at: readAt })) ?? prev);
     setCount(0);
     await createClient().from("lab_notifications").update({ read_at: readAt }).eq("user_id", userId).is("read_at", null);
+    broadcastSeen();
     void syncCount();
   }
 

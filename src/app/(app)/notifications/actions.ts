@@ -33,6 +33,7 @@ export async function openNotification(id: string): Promise<void> {
           .eq("id", id)
           .eq("user_id", ctx.userId)
           .is("read_at", null);
+        revalidatePath("/", "layout");
       }
     }
   }
@@ -48,6 +49,35 @@ export async function markAllNotificationsRead(): Promise<void> {
     .eq("user_id", ctx.userId)
     .is("read_at", null);
   revalidatePath("/notifications");
+  // عدّاد الجرس في الهيدر (layout) يتحدث كمان
+  revalidatePath("/", "layout");
+}
+
+/** أقصى عدد إشعارات بيتعلّم مقروء مرة واحدة من قايمة الجرس */
+const SEEN_LIMIT = 50;
+
+/**
+ * قايمة الجرس اتفتحت: الإشعارات اللي ظهرت فيها بتتعلّم مقروءة.
+ * update lab_notifications set read_at = now() where user_id = auth.uid() and read_at is null and id in (...)
+ * الـ RLS (040) بتسمح بتعديل read_at بس ولإشعارات المستخدم نفسه بس.
+ */
+export async function markNotificationsSeen(ids: string[]): Promise<{ ok: boolean; marked: number }> {
+  const ctx = await requireSession();
+  const valid = Array.isArray(ids) ? [...new Set(ids.filter((id) => typeof id === "string" && UUID.test(id)))].slice(0, SEEN_LIMIT) : [];
+  if (!valid.length) return { ok: true, marked: 0 };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("lab_notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("user_id", ctx.userId)
+    .is("read_at", null)
+    .in("id", valid)
+    .select("id");
+  if (error) {
+    console.error("[notifications] mark seen", error.message);
+    return { ok: false, marked: 0 };
+  }
+  return { ok: true, marked: data?.length ?? 0 };
 }
 
 /** تفضيلات المستخدم: push (موبايل/كمبيوتر) وداخل التطبيق لكل نوع مسموح لدوره */
