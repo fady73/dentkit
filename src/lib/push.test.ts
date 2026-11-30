@@ -47,8 +47,9 @@ beforeEach(() => {
 
 describe("toData", () => {
   it("الحقول اللي الـ service worker بيقراها (كلها نصوص)", () => {
-    expect(toData(PAYLOAD)).toEqual({ title: "عنوان", body: "نص", url: "/x", tag: "t", action: "افتح" });
-    expect(toData({ title: "a", body: "b", url: "/" })).toEqual({ title: "a", body: "b", url: "/", tag: "", action: "" });
+    const icons = { icon: "/icon.png", badge: "/badge" };
+    expect(toData(PAYLOAD)).toEqual({ title: "عنوان", body: "نص", url: "/x", tag: "t", action: "افتح", ...icons });
+    expect(toData({ title: "a", body: "b", url: "/" })).toEqual({ title: "a", body: "b", url: "/", tag: "", action: "", ...icons });
   });
 });
 

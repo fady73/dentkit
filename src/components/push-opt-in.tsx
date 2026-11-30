@@ -5,7 +5,7 @@ import { BellOff, BellRing, Share, SquarePlus, X } from "lucide-react";
 import { reportPushStatus, subscribeTrackPush } from "@/app/track/[token]/actions";
 import { subscribePortalPush } from "@/app/portal/[token]/actions";
 import { FCM_SW_PATH } from "@/lib/firebase-config";
-import { fcmSupported, getFcmToken, watchForegroundMessages, withTimeout } from "@/lib/fcm-client";
+import { fcmSupported, getFcmToken, showForegroundNotification, watchForegroundMessages, withTimeout } from "@/lib/fcm-client";
 import { DENIED_STEPS, DENIED_TITLE, detectPlatform, isStandalone, notificationsBlocked, type PushPlatform } from "@/lib/push-env";
 import { APP_ICON, BADGE_ICON } from "@/lib/app-icons";
 
@@ -107,18 +107,7 @@ export function PushOptIn({
     let unsubscribe: (() => void) | undefined;
     let cancelled = false;
     watchForegroundMessages((data) => {
-      if (Notification.permission !== "granted") return;
-      navigator.serviceWorker.getRegistration(FCM_SW_PATH).then((reg) => {
-        reg?.showNotification(data.title || labName, {
-          body: data.body || "",
-          icon: APP_ICON,
-          badge: BADGE_ICON,
-          lang: "ar",
-          dir: "rtl",
-          tag: data.tag || undefined,
-          data: { url: data.url || "/" },
-        });
-      });
+      showForegroundNotification(data, labName).catch(() => {});
     })
       .then((stop) => {
         if (cancelled) stop();

@@ -12,6 +12,7 @@ import {
   fcmSupported,
   getFcmToken,
   hasLocalSubscription,
+  showForegroundNotification,
   watchForegroundMessages,
   withTimeout,
 } from "@/lib/fcm-client";
@@ -173,24 +174,16 @@ export function StaffPushOptIn({ presentation }: { presentation: "banner" | "car
     setAttempt((n) => n + 1);
   }
 
-  // لو الصفحة مفتوحة والإشعار جه، بنعرضه بنفسنا (الـ service worker مش بيعرض في الحالة دي). البانر بس عشان ما يتكررش.
+  // لو الموقع مفتوح في تاب ظاهر، Firebase بيبعت الرسالة للصفحة مش للـ service worker، فلازم الصفحة تعرض الـ popup.
+  // بنسمع أول ما الإذن يبقى متسمح (من غير ما نستنى تسجيل السيرفر). البانر بس (موجود في كل الصفحات) عشان ما يتكررش.
+  const listening = status === "enabled" || status === "error";
   useEffect(() => {
-    if (presentation !== "banner" || status !== "enabled") return;
+    if (presentation !== "banner" || !listening) return;
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
     let unsubscribe: (() => void) | undefined;
     let cancelled = false;
     watchForegroundMessages((data) => {
-      if (Notification.permission !== "granted") return;
-      navigator.serviceWorker.getRegistration(FCM_SW_PATH).then((reg) => {
-        reg?.showNotification(data.title || "المعمل", {
-          body: data.body || "",
-          icon: APP_ICON,
-          badge: BADGE_ICON,
-          lang: "ar",
-          dir: "rtl",
-          tag: data.tag || undefined,
-          data: { url: data.url || "/" },
-        });
-      });
+      showForegroundNotification(data, "المعمل").catch(() => {});
     })
       .then((stop) => {
         if (cancelled) stop();
@@ -201,7 +194,7 @@ export function StaffPushOptIn({ presentation }: { presentation: "banner" | "car
       cancelled = true;
       unsubscribe?.();
     };
-  }, [presentation, status]);
+  }, [presentation, listening]);
 
   function enable() {
     startTransition(async () => {

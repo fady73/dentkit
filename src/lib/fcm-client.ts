@@ -1,5 +1,6 @@
 // Firebase Cloud Messaging في المتصفح: تسجيل الـ service worker وأخذ التوكن. للمتصفح بس.
 import { FCM_SW_PATH, FIREBASE_CONFIG } from "@/lib/firebase-config";
+import { APP_ICON, BADGE_ICON } from "@/lib/app-icons";
 
 export class TimeoutError extends Error {
   constructor(label: string) {
@@ -87,6 +88,36 @@ export async function deleteFcmToken(): Promise<void> {
   } catch {
     // ignore
   }
+}
+
+/**
+ * عرض إشعار وصل والموقع مفتوح. Firebase بيبعت الرسالة للصفحة بدل الـ service worker لما يكون فيه تاب ظاهر،
+ * فلو الصفحة ما عرضتهوش بنفسها مش هيظهر popup (الجرس بس اللي هيتحدث).
+ */
+export async function showForegroundNotification(data: Record<string, string>, fallbackTitle: string): Promise<void> {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  const title = data.title || fallbackTitle;
+  const options: NotificationOptions & { renotify?: boolean } = {
+    body: data.body || "",
+    icon: data.icon || APP_ICON,
+    badge: data.badge || BADGE_ICON,
+    lang: "ar",
+    dir: "rtl",
+    tag: data.tag || undefined,
+    renotify: Boolean(data.tag),
+    data: { url: data.url || "/" },
+  };
+  const registration = await existingRegistration().catch(() => undefined);
+  if (registration) {
+    await registration.showNotification(title, options);
+    return;
+  }
+  // مفيش service worker (نادر): إشعار عادي من الصفحة، والضغط عليه بيفتح الرابط
+  const notification = new Notification(title, options);
+  notification.onclick = () => {
+    window.focus();
+    window.location.assign(data.url || "/");
+  };
 }
 
 // الرسايل اللي بتيجي والصفحة مفتوحة (الـ service worker مش بيعرضها في الحالة دي)

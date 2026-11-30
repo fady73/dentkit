@@ -3,6 +3,7 @@
 // كل محاولة إرسال بتتسجل في push_log عشان نعرف ليه الإشعار وصل أو ما وصلش.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isFcmConfigured, sendFcm } from "@/lib/fcm";
+import { APP_ICON, BADGE_ICON } from "@/lib/app-icons";
 import { accessFrom } from "@/lib/plan-access";
 import { hasFeature, type FeatureKey } from "@/lib/plans";
 
@@ -56,6 +57,8 @@ async function record(supabase: SupabaseClient, entry: LogEntry, outcome: PushOu
 }
 
 /** الحقول اللي الـ service worker (fcm-sw.ts) بيقراها: title, body, url, tag, action */
+// الرسالة data فقط (من غير notification) عشان الـ service worker يعرضها بنفسه بالعربي و RTL ومن غير تكرار.
+// الأيقونة والرابط جوه الـ data عشان الـ worker والصفحة المفتوحة يعرضوا نفس الشكل.
 export function toData(payload: PushPayload): Record<string, string> {
   return {
     title: payload.title,
@@ -63,6 +66,8 @@ export function toData(payload: PushPayload): Record<string, string> {
     url: payload.url,
     tag: payload.tag ?? "",
     action: payload.action ?? "",
+    icon: APP_ICON,
+    badge: BADGE_ICON,
   };
 }
 

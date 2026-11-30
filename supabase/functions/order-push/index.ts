@@ -188,6 +188,9 @@ Deno.serve(async (req) => {
     url: portalToken ? `/d/${portalToken}/orders/${order.id}` : `/track/${order.track_token}`,
     tag: `order-${order.id}`,
     action: "تابع الطلب",
+    // نفس أيقونات التطبيق (src/lib/app-icons.ts)
+    icon: "/icon.png",
+    badge: "/badge",
   };
 
   let sent = 0;

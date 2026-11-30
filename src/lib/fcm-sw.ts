@@ -1,7 +1,10 @@
 import type { FirebaseWebConfig } from "@/lib/firebase-config";
+import { APP_ICON, BADGE_ICON } from "@/lib/app-icons";
 
 // Service worker لإشعارات Firebase. بيتولّد من السيرفر عشان ياخد نفس إعدادات المتصفح (NEXT_PUBLIC_FIREBASE_*)
 // من غير ما نكرر القيم في ملف ثابت. بيستقبل الرسايل (data فقط) ويعرض الإشعار بالعربي.
+// لو الموقع مفتوح في تاب ظاهر، Firebase بيبعت الرسالة للصفحة (onMessage) مش لـ onBackgroundMessage،
+// والصفحة بتعرضها بنفسها (showForegroundNotification في lib/fcm-client).
 export function buildServiceWorker(config: FirebaseWebConfig): string {
   return `importScripts("https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging-compat.js");
@@ -14,11 +17,13 @@ self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
 messaging.onBackgroundMessage((payload) => {
+  // رسالة فيها notification بيعرضها Firebase لوحده، فمنكررهاش. رسايلنا data فقط.
+  if (payload.notification) return;
   const data = payload.data || {};
   return self.registration.showNotification(data.title || "المعمل", {
     body: data.body || "",
-    icon: "/icon",
-    badge: "/badge",
+    icon: data.icon || ${JSON.stringify(APP_ICON)},
+    badge: data.badge || ${JSON.stringify(BADGE_ICON)},
     lang: "ar",
     dir: "rtl",
     tag: data.tag || undefined,
