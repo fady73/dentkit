@@ -272,17 +272,33 @@ export default async function LandingPage({
                 ) : null}
               </div>
               <p className="mt-1 min-h-10 text-[13px] leading-5 text-muted">{plan.tagline}</p>
-              <ul className="mt-4 flex flex-1 flex-col gap-2 border-t border-line/80 pt-4 text-[13px] leading-5">
-                {planHighlights(plan).map((item) => (
-                  <li key={item.text} className="flex items-start gap-2">
-                    <Check size={16} className="mt-0.5 shrink-0 text-brand" />
-                    <span>{item.text}</span>
-                    {item.soon ? (
-                      <span className="shrink-0 rounded-full bg-h-fffaeb px-2 py-0.5 text-[11px] text-warn">قريبًا</span>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
+              <div className="mt-4 flex flex-1 flex-col gap-4 border-t border-line/80 pt-4 text-[13px] leading-5">
+                <ul className="flex flex-col gap-2">
+                  {planHighlights(plan)
+                    .filter((item) => !item.soon)
+                    .map((item) => (
+                      <li key={item.text} className="flex items-start gap-2">
+                        <Check size={16} className="mt-0.5 shrink-0 text-brand" />
+                        <span>{item.text}</span>
+                      </li>
+                    ))}
+                </ul>
+                {planHighlights(plan).some((item) => item.soon) ? (
+                  <div className="rounded-lg bg-h-fffaeb/70 p-3">
+                    <p className="mb-1.5 text-[12px] font-semibold text-warn">جاي قريب</p>
+                    <ul className="flex flex-col gap-1 text-muted">
+                      {planHighlights(plan)
+                        .filter((item) => item.soon)
+                        .map((item) => (
+                          <li key={item.text} className="flex items-start gap-2">
+                            <span className="mt-2 size-1 shrink-0 rounded-full bg-h-98a2b3" />
+                            <span>{item.text}</span>
+                          </li>
+                        ))}
+                    </ul>
+                  </div>
+                ) : null}
+              </div>
               {plan.contact ? (
                 <a
                   href={whatsAppLink(CONTACT_WHATSAPP, `عايز أعرف أكتر عن باقة «${plan.name}» في DentKit.`)}
