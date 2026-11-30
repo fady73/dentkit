@@ -54,7 +54,13 @@ function OrderCard({
           {pickup ? (
             <span className="rounded-full bg-ok px-2.5 py-1 text-[12px] font-semibold text-white">جاهز للاستلام</span>
           ) : (
-            <span className="text-[12px] text-muted">{formatDateAr(order.due_date)}</span>
+            <span className="text-[12px] text-muted">
+              {order.status === "delivered"
+                ? order.delivered_on
+                  ? `اتسلم يوم ${formatDateAr(order.delivered_on)}`
+                  : "اتسلم"
+                : formatDateAr(order.due_date)}
+            </span>
           )}
         </div>
         <div className="mt-2">

@@ -527,10 +527,14 @@ export default async function OrderPage({
                 {order.margin ? <Tile label="خط التراجع" value={order.margin} /> : null}
                 {order.finish ? <Tile label="التشطيب" value={order.finish} /> : null}
                 <Tile label="تاريخ الإنشاء" value={formatDateTimeAr(order.created_at)} plain />
-                <Tile label="التسليم" value={formatDateAr(order.due_date)} plain danger={late} />
-                {order.delivered_on ? (
-                  <Tile label="التسليم الفعلي" value={formatDateAr(order.delivered_on)} plain />
-                ) : null}
+                {order.status === "delivered" ? (
+                  <>
+                    <Tile label="اتسلم يوم" value={order.delivered_on ? formatDateAr(order.delivered_on) : "—"} plain />
+                    <Tile label="الميعاد اللي كان متفق عليه" value={formatDateAr(order.due_date)} plain />
+                  </>
+                ) : (
+                  <Tile label="ميعاد التسليم المتوقع" value={formatDateAr(order.due_date)} plain danger={late} />
+                )}
                 {isOwner ? <Tile label="السعر" value={formatEGP(Number(order.price))} accent /> : null}
               </div>
               {isOwner && !cancelled ? (

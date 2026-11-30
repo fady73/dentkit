@@ -154,7 +154,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     if (error && error.code !== "42P01") console.error("[orders] mark lab-page orders read", error.message);
   }
 
-  const columns = `id, number, doctor_id, patient_name, procedure_code, teeth, shade, created_at, due_date, status, cancelled_at${
+  const columns = `id, number, doctor_id, patient_name, procedure_code, teeth, shade, created_at, due_date, delivered_on, status, cancelled_at${
     isOwner ? ", order_pricing(total_price)" : ""
   }, doctor:doctors(name)`;
 

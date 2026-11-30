@@ -33,6 +33,7 @@ export type DoctorOrderRow = {
   procedure_code: string;
   status: string;
   due_date: string;
+  delivered_on: string | null;
   cancelled_at: string | null;
   confirmed_at: string | null;
   cancel_reason: string | null;
@@ -105,7 +106,7 @@ export async function loadDoctorOrders(doctorId: string, search: string): Promis
   const admin = createAdminClient();
   let query = admin
     .from("orders")
-    .select("id, number, patient_name, procedure_code, status, due_date, cancelled_at, confirmed_at, cancel_reason")
+    .select("id, number, patient_name, procedure_code, status, due_date, delivered_on, cancelled_at, confirmed_at, cancel_reason")
     .eq("doctor_id", doctorId)
     .order("created_at", { ascending: false })
     .limit(100);
@@ -121,7 +122,12 @@ export async function loadDoctorOrders(doctorId: string, search: string): Promis
     .limit(100);
   if (search) fallback = fallback.ilike("patient_name", `%${search.replace(/[%_]/g, "")}%`);
   const second = await fallback;
-  return (second.data ?? []).map((row) => ({ ...row, confirmed_at: row.cancelled_at ?? "confirmed", cancel_reason: null }));
+  return (second.data ?? []).map((row) => ({
+    ...row,
+    delivered_on: null,
+    confirmed_at: row.cancelled_at ?? "confirmed",
+    cancel_reason: null,
+  }));
 }
 
 export async function awaitingConfirmationIds(supabase: SupabaseClient, ids: string[]): Promise<Set<string>> {

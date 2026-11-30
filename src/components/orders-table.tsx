@@ -2,7 +2,8 @@ import Link from "next/link";
 import clsx from "clsx";
 import { OrderStatusBadge, Pill, tdClass, thClass } from "@/components/ui";
 import { formatEGP } from "@/lib/domain/billing";
-import { formatDateTimeAr, formatRelativeDay } from "@/lib/domain/dates";
+import { formatDateTimeAr } from "@/lib/domain/dates";
+import { deliveryLabel } from "@/lib/domain/delivery";
 import { isLate, type OrderStatus } from "@/lib/domain/status";
 import { formatTeeth } from "@/lib/domain/teeth";
 import { orderCode } from "@/lib/types";
@@ -18,6 +19,8 @@ export type OrderListRow = {
   /** وقت إنشاء الطلب */
   created_at?: string;
   due_date: string;
+  /** يوم التسليم الفعلي (بيتملى لما الحالة تبقى اتسلم) */
+  delivered_on?: string | null;
   status: OrderStatus;
   cancelled_at: string | null;
   /** طلب الدكتور لسه المعمل ما أكّدوش */
@@ -61,14 +64,15 @@ export function OrdersTable({
     const doctor = Array.isArray(row.doctor) ? row.doctor[0] : row.doctor;
     const cancelled = Boolean(row.cancelled_at);
     const late = isLate({ dueDate: row.due_date, status: row.status, cancelled, today, awaitingLab: row.awaiting_lab });
-    return { row, doctor, cancelled, late };
+    const delivery = deliveryLabel({ status: row.status, dueDate: row.due_date, deliveredOn: row.delivered_on, today });
+    return { row, doctor, cancelled, late, delivery };
   });
 
   return (
     <>
       {/* موبايل: كارت لكل طلب بدل جدول عريض */}
       <ul className="divide-y divide-line md:hidden">
-        {items.map(({ row, doctor, cancelled, late }) => (
+        {items.map(({ row, doctor, cancelled, late, delivery }) => (
           <li
             key={row.id}
             className={clsx(
@@ -99,7 +103,7 @@ export function OrdersTable({
             </p>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[13px]">
               <span className={clsx("text-muted", late && "font-medium text-danger")}>
-                تسليم: {formatRelativeDay(row.due_date, today)}
+                {delivery.delivered ? delivery.text : `تسليم: ${delivery.text}`}
               </span>
               {showPrice ? (
                 <span className="flex items-center gap-2">
@@ -133,7 +137,7 @@ export function OrdersTable({
             </tr>
           </thead>
           <tbody>
-            {items.map(({ row, doctor, cancelled, late }) => (
+            {items.map(({ row, doctor, cancelled, late, delivery }) => (
               <tr
                 key={row.id}
                 className={clsx(
@@ -158,7 +162,7 @@ export function OrdersTable({
                 <td className={`${tdClass} whitespace-nowrap text-muted`}>
                   {row.created_at ? formatDateTimeAr(row.created_at) : "—"}
                 </td>
-                <td className={clsx(tdClass, late && "font-medium text-danger")}>{formatRelativeDay(row.due_date, today)}</td>
+                <td className={clsx(tdClass, late && "font-medium text-danger", delivery.delivered && "text-muted")}>{delivery.text}</td>
                 <td className={tdClass}>
                   <span className="inline-flex flex-col items-end gap-1">
                 <OrderStatusBadge status={row.status} late={late} cancelled={cancelled} />

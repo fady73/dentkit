@@ -7,7 +7,7 @@ import { InvoiceDialog, type DoctorOrderRow } from "@/components/order-invoice-d
 import { PaymentBadge } from "@/components/orders-table";
 import { OrderStatusBadge, buttonClass, tdClass, thClass } from "@/components/ui";
 import { formatEGP } from "@/lib/domain/billing";
-import { formatRelativeDay } from "@/lib/domain/dates";
+import { deliveryLabel } from "@/lib/domain/delivery";
 import { isLate } from "@/lib/domain/status";
 import { formatTeeth } from "@/lib/domain/teeth";
 import { orderCode } from "@/lib/types";
@@ -64,7 +64,9 @@ export function DoctorOrdersList({
                   <td className={tdClass}>{names[row.procedure_code] ?? row.procedure_code}</td>
                   <td className={`${tdClass} text-[11px] font-semibold text-h-3e4948`}>{formatTeeth(row.teeth)}</td>
                   <td className={tdClass}>{row.shade}</td>
-                  <td className={clsx(tdClass, late && "font-medium text-danger")}>{formatRelativeDay(row.due_date, today)}</td>
+                  <td className={clsx(tdClass, late && "font-medium text-danger", row.status === "delivered" && "text-muted")}>
+                    {deliveryLabel({ status: row.status, dueDate: row.due_date, deliveredOn: row.delivered_on, today }).text}
+                  </td>
                   <td className={tdClass}>
                     <OrderStatusBadge status={row.status} late={late} cancelled={cancelled} />
                   </td>

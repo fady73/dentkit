@@ -524,7 +524,7 @@ async function DoctorOrders({
   const { data } = await supabase
     .from("orders")
     .select(
-      `id, number, patient_name, procedure_code, teeth, shade, due_date, status, cancelled_at${isOwner ? ", order_pricing(total_price)" : ""}`,
+      `id, number, patient_name, procedure_code, teeth, shade, due_date, delivered_on, status, cancelled_at${isOwner ? ", order_pricing(total_price)" : ""}`,
     )
     .eq("doctor_id", doctorId)
     .order("created_at", { ascending: false })
