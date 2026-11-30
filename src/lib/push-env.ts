@@ -44,6 +44,18 @@ export function storedPlatform(platform: PushPlatform): "web" | "android" | "ios
 export const PUSH_TOKEN_KEY = "dentkit-push-token"; // توكن الجهاز اللي اتسجل (بيتبعت وقت تسجيل الخروج)
 export const PUSH_OFF_KEY = "dentkit-push-off"; // الموظف قفل الإشعارات بإيده على الجهاز ده
 export const PUSH_SNOOZE_KEY = "dentkit-push-snoozed-at"; // وقت إخفاء البانر
+export const PUSH_SYNCED_AT_KEY = "dentkit-push-synced-at"; // آخر مرة التوكن اتسجل على السيرفر
+
+/** التسجيل على السيرفر بيتعاد مرة كل يوم حتى لو التوكن ما اتغيرش (بيصلّح أي سطر اتمسح) */
+export const PUSH_RESYNC_MS = 24 * 60 * 60 * 1000;
+
+/** محتاجين نكلم السيرفر؟ لو التوكن اتغير، أو عمره ما اتسجل، أو آخر تسجيل أقدم من يوم */
+export function needsServerSync(token: string, storedToken: string | null, syncedAt: string | null, now: number): boolean {
+  if (token !== storedToken) return true;
+  const at = Number(syncedAt);
+  if (!syncedAt || !Number.isFinite(at)) return true;
+  return now - at >= PUSH_RESYNC_MS || now < at;
+}
 
 /** "إخفاء" للبانر بيشتغل 3 أيام */
 export const BANNER_SNOOZE_MS = 3 * 24 * 60 * 60 * 1000;

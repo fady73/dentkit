@@ -5,7 +5,7 @@ import { BellOff, BellRing, Share, SquarePlus, X } from "lucide-react";
 import { reportPushStatus, subscribeTrackPush } from "@/app/track/[token]/actions";
 import { subscribePortalPush } from "@/app/portal/[token]/actions";
 import { FCM_SW_PATH } from "@/lib/firebase-config";
-import { fcmSupported, getFcmToken, watchForegroundMessages } from "@/lib/fcm-client";
+import { fcmSupported, getFcmToken, watchForegroundMessages, withTimeout } from "@/lib/fcm-client";
 import { DENIED_STEPS, detectPlatform, isStandalone, type PushPlatform } from "@/lib/push-env";
 
 type Kind = "order" | "doctor";
@@ -62,15 +62,15 @@ export function PushOptIn({
       let next: Status;
       if (!vapidKey) next = "unsupported";
       else if (plat === "ios" && !isStandalone()) next = "ios-install";
-      else if (!("serviceWorker" in navigator) || !("Notification" in window) || !(await fcmSupported().catch(() => false))) {
+      else if (!("serviceWorker" in navigator) || !("Notification" in window) || !(await withTimeout(fcmSupported(), 5_000).catch(() => false))) {
         next = "unsupported";
       } else if (Notification.permission === "denied") next = "denied";
       else if (Notification.permission === "granted") {
         // الإذن متسمح: بنجيب التوكن ونبعته تاني (upsert)، ده بيصلّح أي اشتراك اتفقد
         try {
-          const fcmToken = await getFcmToken();
+          const fcmToken = await withTimeout(getFcmToken(), 8_000);
           const save = kind === "order" ? subscribeTrackPush : subscribePortalPush;
-          await save(token, fcmToken);
+          await withTimeout(save(token, fcmToken), 8_000);
           next = "enabled";
         } catch {
           next = "idle";
@@ -152,9 +152,9 @@ export function PushOptIn({
           setSheetOpen(false);
           return;
         }
-        const fcmToken = await getFcmToken();
+        const fcmToken = await withTimeout(getFcmToken(), 12_000);
         const save = kind === "order" ? subscribeTrackPush : subscribePortalPush;
-        const result = await save(token, fcmToken);
+        const result = await withTimeout(save(token, fcmToken), 12_000);
         if (!result.ok) {
           setMessage(result.error ?? "حصلت مشكلة.");
           return;

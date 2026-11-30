@@ -76,11 +76,13 @@ export default async function NotificationsPage({
         }
       />
 
+      {/* التابات مربوطة بـ ?tab= في الرابط، فالرابط بيفتح التاب على طول ويتشارك */}
       <nav className="mb-5 flex gap-1 rounded-xl bg-h-f2f4f7 p-1" aria-label="أقسام الإشعارات">
         {TABS.map((item) => (
           <Link
             key={item.id}
             href={item.href}
+            scroll={false}
             aria-current={tab === item.id ? "page" : undefined}
             className={clsx(
               "flex h-9 flex-1 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors",

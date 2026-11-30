@@ -3,23 +3,38 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { BellOff, BellRing, Share, SquarePlus } from "lucide-react";
-import { registerPushToken, unregisterPushToken } from "@/app/(app)/push-actions";
+import { BellOff, BellRing, RotateCw, Share, SquarePlus } from "lucide-react";
+import { unregisterPushToken } from "@/app/(app)/push-actions";
 import { FCM_SW_PATH } from "@/lib/firebase-config";
-import { deleteFcmToken, fcmSupported, getFcmToken, watchForegroundMessages } from "@/lib/fcm-client";
+import {
+  TimeoutError,
+  deleteFcmToken,
+  fcmSupported,
+  getFcmToken,
+  hasLocalSubscription,
+  watchForegroundMessages,
+  withTimeout,
+} from "@/lib/fcm-client";
 import {
   DENIED_STEPS,
   PUSH_OFF_KEY,
   PUSH_SNOOZE_KEY,
+  PUSH_SYNCED_AT_KEY,
   PUSH_TOKEN_KEY,
   bannerSnoozed,
   detectPlatform,
   isStandalone,
+  needsServerSync,
   storedPlatform,
   type PushPlatform,
 } from "@/lib/push-env";
 
-type Status = "checking" | "unsupported" | "no-key" | "ios-install" | "idle" | "enabled" | "denied";
+type Status = "checking" | "unsupported" | "no-key" | "ios-install" | "idle" | "enabled" | "denied" | "error";
+
+/** الفحص المحلي (الإذن + اشتراك الجهاز) */
+const CHECK_TIMEOUT_MS = 5_000;
+/** جلب التوكن من Firebase وتسجيله على السيرفر */
+const SYNC_TIMEOUT_MS = 12_000;
 
 function storage(op: () => void) {
   try {
@@ -29,28 +44,96 @@ function storage(op: () => void) {
   }
 }
 
+function readStorage(key: string): string | null {
+  let value: string | null = null;
+  storage(() => {
+    value = localStorage.getItem(key);
+  });
+  return value;
+}
+
+type SyncResult = { ok: true } | { ok: false; error: string };
+
+// تسجيل التوكن على السيرفر بـ fetch لـ route handler (مش server action) عشان ما يأخرش التنقل بين الصفحات
+async function saveToken(token: string): Promise<SyncResult> {
+  const response = await fetch("/api/push/staff-token", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token, platform: storedPlatform(detectPlatform()) }),
+  });
+  const json = (await response.json().catch(() => null)) as SyncResult | null;
+  if (!json) return { ok: false, error: "السيرفر ما ردش. جرّب تاني." };
+  return json.ok ? { ok: true } : { ok: false, error: json.error };
+}
+
 // بتجيب توكن الجهاز وتسجله للموظف الحالي. لو الاتنين (البانر والكارت) شغالين في نفس الوقت بنشارك نفس الطلب.
-let inflight: Promise<{ ok: true } | { ok: false; error: string }> | null = null;
-function syncToken() {
+// force = false: لو التوكن هو هو واتسجل في آخر 24 ساعة ما بنكلمش السيرفر.
+let inflight: Promise<SyncResult> | null = null;
+function syncToken(force: boolean): Promise<SyncResult> {
   if (!inflight) {
-    inflight = (async () => {
+    inflight = (async (): Promise<SyncResult> => {
       try {
-        const fcm = await getFcmToken();
-        const result = await registerPushToken(fcm, storedPlatform(detectPlatform()));
-        if (!result.ok) return { ok: false as const, error: result.error };
+        const fcm = await withTimeout(getFcmToken(), SYNC_TIMEOUT_MS, "token");
+        if (!force && !needsServerSync(fcm, readStorage(PUSH_TOKEN_KEY), readStorage(PUSH_SYNCED_AT_KEY), Date.now())) {
+          return { ok: true };
+        }
+        const result = await withTimeout(saveToken(fcm), SYNC_TIMEOUT_MS, "save");
+        if (!result.ok) return result;
         storage(() => {
           localStorage.setItem(PUSH_TOKEN_KEY, fcm);
+          localStorage.setItem(PUSH_SYNCED_AT_KEY, String(Date.now()));
           localStorage.removeItem(PUSH_OFF_KEY);
         });
-        return { ok: true as const };
-      } catch {
-        return { ok: false as const, error: "مقدرناش نفعّل الإشعارات على الجهاز ده." };
+        return { ok: true };
+      } catch (error) {
+        return {
+          ok: false,
+          error:
+            error instanceof TimeoutError
+              ? "خدمة الإشعارات ما ردتش في الوقت. اتأكد من النت وجرّب تاني."
+              : "مقدرناش نفعّل الإشعارات على الجهاز ده.",
+        };
       }
     })().finally(() => {
       inflight = null;
     });
   }
   return inflight;
+}
+
+type Detected = { status: Status; error?: string };
+
+// فحص الحالة: المحلي الأول (الإذن واشتراك الجهاز) بحد أقصى 5 ثواني، والسيرفر في الخلفية.
+async function detectStatus(vapidKey: string | undefined, platform: PushPlatform): Promise<Detected> {
+  if (!vapidKey) return { status: "no-key" };
+  if (platform === "ios" && !isStandalone()) return { status: "ios-install" };
+  if (!("serviceWorker" in navigator) || !("Notification" in window)) return { status: "unsupported" };
+
+  try {
+    const supported = await withTimeout(fcmSupported(), CHECK_TIMEOUT_MS, "supported");
+    if (!supported) return { status: "unsupported" };
+  } catch {
+    return { status: "error", error: "التحقق من دعم المتصفح للإشعارات خد وقت أطول من اللازم." };
+  }
+
+  if (Notification.permission === "denied") return { status: "denied" };
+  if (Notification.permission !== "granted") return { status: "idle" };
+  if (readStorage(PUSH_OFF_KEY) === "1") return { status: "idle" };
+
+  let local: boolean | null;
+  try {
+    local = await withTimeout(hasLocalSubscription(), CHECK_TIMEOUT_MS, "subscription");
+  } catch {
+    return { status: "error", error: "التحقق من اشتراك الجهاز خد أكتر من 5 ثواني." };
+  }
+  if (local) {
+    // الجهاز مشترك: الحالة "مفعّلة" على طول، وبنأكد التسجيل على السيرفر في الخلفية (مرة كل 24 ساعة)
+    void syncToken(false);
+    return { status: "enabled" };
+  }
+  // الإذن موجود بس الاشتراك اتفقد (مسح بيانات مثلًا): بنعيد الاشتراك
+  const result = await syncToken(true);
+  return result.ok ? { status: "enabled" } : { status: "error", error: result.error };
 }
 
 // presentation="banner": شريط صغير في أعلى التطبيق (بيتخفى 3 أيام لو اتقفل) + عرض الإشعارات والصفحة مفتوحة.
@@ -63,43 +146,29 @@ export function StaffPushOptIn({ presentation }: { presentation: "banner" | "car
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const vapidKey = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY;
+  // بيزيد مع "حاول تاني" عشان الفحص يتعاد
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    async function check() {
-      const plat = detectPlatform();
-      setPlatform(plat);
-      let isSnoozed = false;
-      storage(() => {
-        isSnoozed = bannerSnoozed(localStorage.getItem(PUSH_SNOOZE_KEY), Date.now());
-      });
-      setSnoozed(isSnoozed);
-
-      let next: Status;
-      if (!vapidKey) next = "no-key";
-      else if (plat === "ios" && !isStandalone()) next = "ios-install";
-      else if (!("serviceWorker" in navigator) || !("Notification" in window) || !(await fcmSupported().catch(() => false))) {
-        next = "unsupported";
-      } else if (Notification.permission === "denied") next = "denied";
-      else if (Notification.permission === "granted") {
-        let off = false;
-        storage(() => {
-          off = localStorage.getItem(PUSH_OFF_KEY) === "1";
-        });
-        if (off) next = "idle";
-        else {
-          // الإذن متسمح: بنسجل التوكن تاني (بيصلّح أي اشتراك اتفقد، والسيرفر بيتجاهل المكرر)
-          const result = await syncToken();
-          next = result.ok ? "enabled" : "idle";
-        }
-      } else next = "idle";
-      if (!cancelled) setStatus(next);
-    }
-    check();
+    const plat = detectPlatform();
+    setPlatform(plat);
+    setSnoozed(bannerSnoozed(readStorage(PUSH_SNOOZE_KEY), Date.now()));
+    detectStatus(vapidKey, plat).then((detected) => {
+      if (cancelled) return;
+      setStatus(detected.status);
+      setMessage(detected.error ?? null);
+    });
     return () => {
       cancelled = true;
     };
-  }, [vapidKey]);
+  }, [vapidKey, attempt]);
+
+  function retry() {
+    setMessage(null);
+    setStatus("checking");
+    setAttempt((n) => n + 1);
+  }
 
   // لو الصفحة مفتوحة والإشعار جه، بنعرضه بنفسنا (الـ service worker مش بيعرض في الحالة دي). البانر بس عشان ما يتكررش.
   useEffect(() => {
@@ -141,7 +210,7 @@ export function StaffPushOptIn({ presentation }: { presentation: "banner" | "car
           if (permission === "denied") setMessage("الإشعارات لسه متقفلة. اتبع الخطوات تحت.");
           return;
         }
-        const result = await syncToken();
+        const result = await syncToken(true);
         if (!result.ok) {
           setMessage(result.error);
           return;
@@ -172,6 +241,7 @@ export function StaffPushOptIn({ presentation }: { presentation: "banner" | "car
       await deleteFcmToken();
       storage(() => {
         localStorage.removeItem(PUSH_TOKEN_KEY);
+        localStorage.removeItem(PUSH_SYNCED_AT_KEY);
         localStorage.setItem(PUSH_OFF_KEY, "1");
       });
       setStatus("idle");
@@ -218,6 +288,25 @@ export function StaffPushOptIn({ presentation }: { presentation: "banner" | "car
 
   // card
   if (status === "checking") return <p className="text-[13px] text-muted">جاري التحقق من الإشعارات...</p>;
+
+  if (status === "error") {
+    return (
+      <div className="space-y-3">
+        <p className="inline-flex items-center gap-2 text-[14px] font-semibold text-h-b42318">
+          <BellOff className="size-4" /> مقدرناش نتأكد من حالة الإشعارات
+        </p>
+        {message ? <p className="text-[13px] text-h-3e4948">{message}</p> : null}
+        <button
+          type="button"
+          onClick={retry}
+          className="inline-flex h-10 items-center gap-2 rounded-lg border border-h-d0d5dd px-4 text-sm font-medium text-h-3e4948 transition-colors hover:bg-h-f2f4f7"
+        >
+          <RotateCw className="size-4" />
+          حاول تاني
+        </button>
+      </div>
+    );
+  }
 
   if (status === "enabled") {
     return (
