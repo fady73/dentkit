@@ -13,6 +13,30 @@ export type LabPageSaveResult = { ok?: boolean; error?: string; errors?: Record<
 const LOGO_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 const LOGO_MAX_BYTES = 2 * 1024 * 1024;
 
+type DatabaseError = { code?: string; message?: string; details?: string | null; hint?: string | null };
+
+function saveErrorMessage(error: DatabaseError): LabPageSaveResult {
+  console.error("[lab-page] save failed", {
+    code: error.code ?? "unknown",
+    message: error.message ?? "unknown",
+    details: error.details ?? null,
+    hint: error.hint ?? null,
+  });
+
+  if (error.code === "23505") return { errors: { slug: "الرابط ده مستخدم لمعمل تاني. جرّب اسم تاني." }, error: "الرابط مستخدم." };
+  if (error.message?.includes("slug_reserved")) return { errors: { slug: "الاسم ده محجوز، اختار اسم تاني." }, error: "الرابط محجوز." };
+  if (error.code === "42501" || error.code === "PGRST301") {
+    return { error: "معندكش صلاحية لحفظ صفحة المعمل. سجّل خروج وادخل تاني، ولو استمرت المشكلة كلم الدعم." };
+  }
+  if (error.code === "42P01" || error.code === "42703" || error.code === "PGRST204" || error.code === "PGRST205") {
+    return { error: "إعدادات صفحة المعمل ناقصة على السيرفر. شغّل migration 044 ثم 048." };
+  }
+  if (error.code === "23514" || error.code === "22001" || error.code === "22P02") {
+    return { error: "في بيانات غير مقبولة في الصفحة. راجع الحقول المعلّمة وحاول تاني." };
+  }
+  return { error: "حصلت مشكلة في حفظ الصفحة على السيرفر. جرّب تاني، ولو استمرت المشكلة كلم الدعم." };
+}
+
 function revalidatePage(slug?: string | null) {
   revalidatePath("/settings");
   if (slug) revalidatePath(`/l/${slug}`);
@@ -36,15 +60,7 @@ export async function saveLabPage(input: unknown): Promise<LabPageSaveResult> {
   const { error } = await supabase
     .from("lab_public_pages")
     .upsert({ lab_id: ctx.lab.id, ...result.row, logo_path: logoPath }, { onConflict: "lab_id" });
-  if (error) {
-    if (error.code === "23505") return { errors: { slug: "الرابط ده مستخدم لمعمل تاني. جرّب اسم تاني." }, error: "الرابط مستخدم." };
-    if (error.message.includes("slug_reserved")) return { errors: { slug: "الاسم ده محجوز، اختار اسم تاني." }, error: "الرابط محجوز." };
-    if (error.code === "42P01" || error.code === "42703" || error.code === "PGRST204" || error.code === "PGRST205") {
-      return { error: "الصفحة محتاجة migration 044 في Supabase الأول." };
-    }
-    console.error("[lab-page] save", error.code, error.message);
-    return { error: "ما قدرناش نحفظ الصفحة. جرّب تاني." };
-  }
+  if (error) return saveErrorMessage(error);
 
   const old = previous as { slug?: string; logo_path?: string | null } | null;
   if (old?.logo_path && old.logo_path !== logoPath && hasAdminKey()) {

@@ -353,7 +353,8 @@ export function ToothChart({ initial = [], value, editable = false, name = "teet
             </span>
           </div>
 
-          <div ref={frameRef} className="relative z-10 w-full min-w-0 max-w-full">
+          {/* contain: عرض الإطار ميتأثرش بعرض المجسم، وإلا بيكبر في لوب مع الـ ResizeObserver */}
+          <div ref={frameRef} className="relative z-10 w-full min-w-0 max-w-full [contain:inline-size]">
             <div className="mb-2 flex items-center justify-between gap-2">
               <span className="text-[12px] text-muted">قرّب عشان الترقيم يبان</span>
               <div className="inline-flex items-center rounded-lg bg-h-ffffff p-0.5 shadow-sm">
@@ -392,8 +393,9 @@ export function ToothChart({ initial = [], value, editable = false, name = "teet
           <svg
             viewBox={`0 0 ${CHART_SIZE.width} ${CHART_SIZE.height}`}
             style={{
-              width: (fitWidth || 320) * zoom,
-              height: ((fitWidth || 320) * zoom * CHART_SIZE.height) / CHART_SIZE.width,
+              width: `${zoom * 100}%`,
+              height: "auto",
+              aspectRatio: `${CHART_SIZE.width} / ${CHART_SIZE.height}`,
               maxWidth: "none",
               direction: "ltr",
             }}
