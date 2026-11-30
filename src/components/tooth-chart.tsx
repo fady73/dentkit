@@ -136,7 +136,7 @@ export function ToothChart({ initial = [], value, editable = false, name = "teet
         setZoom(1);
         const scroller = scrollerRef.current;
         if (scroller) {
-          scroller.dataset.centered = "";
+          scroller.dataset.centered = "overview";
           scroller.scrollLeft = 0;
           scroller.scrollTop = 0;
         }
@@ -152,7 +152,7 @@ export function ToothChart({ initial = [], value, editable = false, name = "teet
   useEffect(() => {
     if (zoom === 1 || fitWidth === 0) return;
     const el = scrollerRef.current;
-    if (!el || el.dataset.centered === "1") return;
+    if (!el || el.dataset.centered) return;
     el.dataset.centered = "1";
     el.scrollLeft = Math.max(0, (el.scrollWidth - el.clientWidth) / 2);
     el.scrollTop = Math.max(0, (el.scrollHeight - el.clientHeight) / 2);
@@ -168,6 +168,7 @@ export function ToothChart({ initial = [], value, editable = false, name = "teet
       return;
     }
     const ratio = clamped / prev;
+    delete el.dataset.centered;
     const centerX = el.scrollLeft + el.clientWidth / 2;
     const centerY = el.scrollTop + el.clientHeight / 2;
     zoomRef.current = clamped;
