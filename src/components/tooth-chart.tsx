@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { ZoomIn, ZoomOut } from "lucide-react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Maximize2, ZoomIn, ZoomOut } from "lucide-react";
 import {
   CHART_SIZE,
   LOWER_ORDER,
@@ -25,10 +25,31 @@ const NUMBERING_OPTIONS: { key: Numbering; label: string }[] = [
 ];
 
 const MIN_ZOOM = 1;
-const MAX_ZOOM = 3;
+const MAX_ZOOM = 4;
 
 function clampZoom(value: number) {
-  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(value * 100) / 100));
+  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
+}
+
+/** حالة التكبير: s المقياس، و x/y إزاحة المجسم جوه المربع بالبكسل */
+type View = { s: number; x: number; y: number };
+const RESET_VIEW: View = { s: 1, x: 0, y: 0 };
+
+/** يمنع المجسم إنه يتسحب بره المربع */
+function clampView(v: View, w: number, h: number): View {
+  const s = clampZoom(v.s);
+  return {
+    s,
+    x: Math.min(0, Math.max(w - w * s, v.x)),
+    y: Math.min(0, Math.max(h - h * s, v.y)),
+  };
+}
+
+/** تكبير حوالين نقطة (px, py) جوه المربع بحيث النقطة دي تفضل مكانها */
+function zoomAround(v: View, nextScale: number, px: number, py: number): View {
+  const s = clampZoom(nextScale);
+  const k = s / v.s;
+  return { s, x: px - (px - v.x) * k, y: py - (py - v.y) * k };
 }
 
 function ToothShape({
@@ -113,124 +134,187 @@ export function ToothChart({ initial = [], value, editable = false, name = "teet
   const [internal, setInternal] = useState<string[]>(() => normalizeTeeth(initial));
   const [hover, setHover] = useState<string | null>(null);
   const [numbering, setNumbering] = useState<Numbering>("both");
-  const [zoom, setZoom] = useState(1);
+  const [view, setView] = useState<View>(RESET_VIEW);
   const [fitWidth, setFitWidth] = useState(0);
-  const frameRef = useRef<HTMLDivElement>(null);
-  const scrollerRef = useRef<HTMLDivElement>(null);
-  const zoomRef = useRef(1);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const viewRef = useRef<View>(RESET_VIEW);
+  const sizeRef = useRef({ w: 0, h: 0 });
   const ignoreClick = useRef(false);
-  const applyZoomRef = useRef<(next: number) => void>(() => {});
   const layout = useMemo(() => chartLayout(), []);
-  zoomRef.current = zoom;
 
+  // بيتنده من الـ listeners، فبيعتمد على refs بس عشان يفضل دايماً بآخر قيمة
+  const commitView = useCallback((next: View) => {
+    const { w, h } = sizeRef.current;
+    const clamped = w > 0 ? clampView(next, w, h) : RESET_VIEW;
+    viewRef.current = clamped;
+    setView(clamped);
+  }, []);
+
+  function zoomBy(delta: number) {
+    const { w, h } = sizeRef.current;
+    commitView(zoomAround(viewRef.current, viewRef.current.s + delta, w / 2, h / 2));
+  }
+
+  // مقاس المربع؛ لو اتغير (لف الموبايل مثلاً) بنحافظ على نفس الجزء المتكبر
   useEffect(() => {
-    const frame = frameRef.current;
-    if (!frame) return;
+    const el = viewportRef.current;
+    if (!el) return;
     const measure = () => {
-      const width = frame.clientWidth;
-      if (width > 0) setFitWidth(width);
-      // Always enter mobile in overview mode. This also clears an enlarged
-      // chart left over by client-side navigation or hot reload.
-      if (width > 0 && window.matchMedia("(max-width: 767px)").matches) {
-        zoomRef.current = 1;
-        setZoom(1);
-        const scroller = scrollerRef.current;
-        if (scroller) {
-          scroller.dataset.centered = "overview";
-          scroller.scrollLeft = 0;
-          scroller.scrollTop = 0;
-        }
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      if (!w || !h) return;
+      const prev = sizeRef.current;
+      sizeRef.current = { w, h };
+      setFitWidth(w);
+      if (prev.w && prev.w !== w) {
+        const r = w / prev.w;
+        const v = viewRef.current;
+        commitView({ s: v.s, x: v.x * r, y: v.y * r });
       }
     };
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(frame);
+    observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [commitView]);
 
-  // أول تكبير على الموبايل يوسّط المجسم بعد ما العرض يتظبط
+  // تكبير بصباعين، سحب بصباع واحد وهو متكبر، سحب بالماوس، و Ctrl + عجلة الماوس / pinch التاتش باد
   useEffect(() => {
-    if (zoom === 1 || fitWidth === 0) return;
-    const el = scrollerRef.current;
-    if (!el || el.dataset.centered) return;
-    el.dataset.centered = "1";
-    el.scrollLeft = Math.max(0, (el.scrollWidth - el.clientWidth) / 2);
-    el.scrollTop = Math.max(0, (el.scrollHeight - el.clientHeight) / 2);
-  }, [zoom, fitWidth]);
-
-  applyZoomRef.current = (next: number) => {
-    const el = scrollerRef.current;
-    const prev = zoomRef.current;
-    const clamped = clampZoom(next);
-    if (!el || prev <= 0) {
-      zoomRef.current = clamped;
-      setZoom(clamped);
-      return;
-    }
-    const ratio = clamped / prev;
-    delete el.dataset.centered;
-    const centerX = el.scrollLeft + el.clientWidth / 2;
-    const centerY = el.scrollTop + el.clientHeight / 2;
-    zoomRef.current = clamped;
-    setZoom(clamped);
-    requestAnimationFrame(() => {
-      el.scrollLeft = centerX * ratio - el.clientWidth / 2;
-      el.scrollTop = centerY * ratio - el.clientHeight / 2;
-    });
-  };
-
-  useEffect(() => {
-    const el = scrollerRef.current;
+    const el = viewportRef.current;
     if (!el) return;
-    const pointers = new Map<number, { x: number; y: number }>();
-    let start: { dist: number; zoom: number } | null = null;
-    let moved = false;
 
-    const spread = () => {
-      const [a, b] = [...pointers.values()];
-      return Math.hypot(a.x - b.x, a.y - b.y);
+    type Point = { x: number; y: number };
+    type Gesture =
+      | { kind: "pinch"; dist: number; mid: Point; view: View }
+      | { kind: "pan"; from: Point; view: View }
+      | null;
+    let gesture: Gesture = null;
+    let moved = false;
+    let drag: { id: number; from: Point; view: View } | null = null;
+
+    const local = (p: { clientX: number; clientY: number }): Point => {
+      const rect = el.getBoundingClientRect();
+      return { x: p.clientX - rect.left, y: p.clientY - rect.top };
     };
-    const down = (event: PointerEvent) => {
-      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      if (pointers.size === 2) {
-        start = { dist: spread(), zoom: zoomRef.current };
-        moved = false;
+    const finish = () => {
+      if (moved) {
+        // الصباع اللي كان بيسحب ميختارش سنة لما يترفع
+        ignoreClick.current = true;
+        window.setTimeout(() => {
+          ignoreClick.current = false;
+        }, 350);
+      }
+      moved = false;
+    };
+    const begin = (touches: TouchList) => {
+      if (touches.length >= 2) {
+        const a = local(touches[0]);
+        const b = local(touches[1]);
+        gesture = {
+          kind: "pinch",
+          dist: Math.hypot(a.x - b.x, a.y - b.y),
+          mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+          view: viewRef.current,
+        };
+      } else if (touches.length === 1 && viewRef.current.s > 1) {
+        gesture = { kind: "pan", from: local(touches[0]), view: viewRef.current };
+      } else {
+        gesture = null;
       }
     };
-    const move = (event: PointerEvent) => {
-      if (!pointers.has(event.pointerId)) return;
-      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      if (pointers.size === 2 && start && start.dist > 0) {
+
+    const onTouchStart = (event: TouchEvent) => {
+      // صباعين جوه المربع = تكبير المجسم مش الصفحة
+      if (event.touches.length >= 2) event.preventDefault();
+      begin(event.touches);
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      if (!gesture) return;
+      if (gesture.kind === "pinch" && event.touches.length >= 2) {
+        event.preventDefault();
+        if (gesture.dist <= 0) return;
+        const a = local(event.touches[0]);
+        const b = local(event.touches[1]);
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        const zoomed = zoomAround(gesture.view, (gesture.view.s * dist) / gesture.dist, gesture.mid.x, gesture.mid.y);
+        commitView({ s: zoomed.s, x: zoomed.x + mid.x - gesture.mid.x, y: zoomed.y + mid.y - gesture.mid.y });
+        moved = true;
+      } else if (gesture.kind === "pan" && event.touches.length === 1) {
+        const p = local(event.touches[0]);
+        const dx = p.x - gesture.from.x;
+        const dy = p.y - gesture.from.y;
+        if (!moved && Math.hypot(dx, dy) < 6) return;
         event.preventDefault();
         moved = true;
-        applyZoomRef.current(start.zoom * (spread() / start.dist));
+        commitView({ s: gesture.view.s, x: gesture.view.x + dx, y: gesture.view.y + dy });
       }
     };
-    const up = (event: PointerEvent) => {
-      pointers.delete(event.pointerId);
-      if (pointers.size < 2) {
-        if (moved) {
-          ignoreClick.current = true;
-          window.setTimeout(() => {
-            ignoreClick.current = false;
-          }, 400);
-        }
-        start = null;
-        moved = false;
+    const onTouchEnd = (event: TouchEvent) => {
+      if (event.touches.length === 0) {
+        gesture = null;
+        finish();
+      } else {
+        // شال صباع من الاتنين: نكمّل سحب بالصباع الباقي
+        begin(event.touches);
       }
     };
 
-    el.addEventListener("pointerdown", down);
-    el.addEventListener("pointermove", move, { passive: false });
-    el.addEventListener("pointerup", up);
-    el.addEventListener("pointercancel", up);
-    return () => {
-      el.removeEventListener("pointerdown", down);
-      el.removeEventListener("pointermove", move);
-      el.removeEventListener("pointerup", up);
-      el.removeEventListener("pointercancel", up);
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse" || event.button !== 0 || viewRef.current.s <= 1) return;
+      drag = { id: event.pointerId, from: local(event), view: viewRef.current };
     };
-  }, []);
+    const onPointerMove = (event: PointerEvent) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      const p = local(event);
+      const dx = p.x - drag.from.x;
+      const dy = p.y - drag.from.y;
+      if (!moved && Math.hypot(dx, dy) < 4) return;
+      moved = true;
+      commitView({ s: drag.view.s, x: drag.view.x + dx, y: drag.view.y + dy });
+    };
+    const onPointerUp = (event: PointerEvent) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      drag = null;
+      finish();
+    };
+
+    const onWheel = (event: WheelEvent) => {
+      // العجلة لوحدها بتسكرول الصفحة عادي؛ Ctrl + عجلة أو pinch التاتش باد بيكبّر
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      const p = local(event);
+      const v = viewRef.current;
+      commitView(zoomAround(v, v.s * Math.exp(-event.deltaY * 0.01), p.x, p.y));
+    };
+    // Safari بيبعت gesture events للـ pinch؛ نمنعها عشان الصفحة كلها متتكبرش
+    const onGesture = (event: Event) => event.preventDefault();
+
+    el.addEventListener("touchstart", onTouchStart, { passive: false });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    el.addEventListener("touchend", onTouchEnd);
+    el.addEventListener("touchcancel", onTouchEnd);
+    el.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+    el.addEventListener("wheel", onWheel, { passive: false });
+    el.addEventListener("gesturestart", onGesture);
+    el.addEventListener("gesturechange", onGesture);
+    return () => {
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("touchend", onTouchEnd);
+      el.removeEventListener("touchcancel", onTouchEnd);
+      el.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+      el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("gesturestart", onGesture);
+      el.removeEventListener("gesturechange", onGesture);
+    };
+  }, [commitView]);
 
   // نفتكر اختيار المستخدم لنظام الترقيم على نفس الجهاز
   useEffect(() => {
@@ -354,54 +438,74 @@ export function ToothChart({ initial = [], value, editable = false, name = "teet
           </div>
 
           {/* contain: عرض الإطار ميتأثرش بعرض المجسم، وإلا بيكبر في لوب مع الـ ResizeObserver */}
-          <div ref={frameRef} className="relative z-10 w-full min-w-0 max-w-full [contain:inline-size]">
+          <div className="relative z-10 mt-2 w-full min-w-0 max-w-full [contain:inline-size]">
             <div className="mb-2 flex items-center justify-between gap-2">
-              <span className="text-[12px] text-muted">قرّب عشان الترقيم يبان</span>
-              <div className="inline-flex items-center rounded-lg bg-h-ffffff p-0.5 shadow-sm">
+              <span className="min-w-0 text-[12px] leading-snug text-muted">
+                كبّر بصباعين أو بالأزرار، واسحب عشان تتحرك
+              </span>
+              <div className="inline-flex shrink-0 items-center rounded-lg bg-h-ffffff p-0.5 shadow-sm">
                 <button
                   type="button"
                   aria-label="تصغير"
-                  disabled={zoom <= MIN_ZOOM}
-                  onClick={() => applyZoomRef.current(zoomRef.current - 0.5)}
-                  className="flex size-11 items-center justify-center rounded-md text-ink disabled:opacity-40"
+                  disabled={view.s <= MIN_ZOOM}
+                  onClick={() => zoomBy(-0.5)}
+                  className="flex size-10 items-center justify-center rounded-md text-ink disabled:opacity-40"
                 >
                   <ZoomOut size={18} />
                 </button>
                 <button
                   type="button"
-                  aria-label="الحجم الأصلي"
-                  onClick={() => applyZoomRef.current(1)}
-                  className="min-w-14 px-1 text-[13px] font-semibold text-brand"
-                >
-                  {Math.round(zoom * 100)}%
-                </button>
-                <button
-                  type="button"
                   aria-label="تكبير"
-                  disabled={zoom >= MAX_ZOOM}
-                  onClick={() => applyZoomRef.current(zoomRef.current + 0.5)}
-                  className="flex size-11 items-center justify-center rounded-md text-ink disabled:opacity-40"
+                  disabled={view.s >= MAX_ZOOM}
+                  onClick={() => zoomBy(0.5)}
+                  className="flex size-10 items-center justify-center rounded-md text-ink disabled:opacity-40"
                 >
                   <ZoomIn size={18} />
                 </button>
+                <button
+                  type="button"
+                  aria-label="رجّع المجسم كله"
+                  disabled={view.s <= MIN_ZOOM}
+                  onClick={() => commitView(RESET_VIEW)}
+                  className="flex h-10 items-center gap-1 rounded-md px-2 text-[12px] font-semibold text-brand disabled:text-muted disabled:opacity-60"
+                >
+                  <Maximize2 size={14} />
+                  {Math.round(view.s * 100)}%
+                </button>
               </div>
             </div>
+            {/* المربع ثابت بنسبة المجسم؛ المجسم جواه بيتكبر ويتسحب من غير ما الصفحة تتأثر */}
             <div
-              ref={scrollerRef}
-              className="max-h-[58vh] w-full min-w-0 max-w-full overflow-auto overscroll-contain rounded-lg border border-white/70 bg-white/35 [touch-action:pan-x_pan-y] sm:max-h-[68vh]"
+              ref={viewportRef}
+              dir="ltr"
+              className="relative w-full overflow-hidden overscroll-contain rounded-lg border border-white/70 bg-white/35"
+              style={{
+                aspectRatio: `${CHART_SIZE.width} / ${CHART_SIZE.height}`,
+                // مش متكبر: الصباع الواحد يسكرول الصفحة عادي. متكبر: يسحب المجسم
+                touchAction: view.s > 1 ? "none" : "pan-y",
+                cursor: view.s > 1 ? "grab" : undefined,
+              }}
             >
           <svg
             viewBox={`0 0 ${CHART_SIZE.width} ${CHART_SIZE.height}`}
-            style={{
-              width: `${zoom * 100}%`,
-              height: "auto",
-              aspectRatio: `${CHART_SIZE.width} / ${CHART_SIZE.height}`,
-              maxWidth: "none",
-              direction: "ltr",
-            }}
+            style={
+              fitWidth > 0
+                ? {
+                    position: "absolute",
+                    left: 0,
+                    top: 0,
+                    // مقاس حقيقي بدل CSS scale عشان الرسم يفضل حاد وهو متكبر
+                    width: fitWidth * view.s,
+                    height: ((fitWidth * CHART_SIZE.height) / CHART_SIZE.width) * view.s,
+                    transform: `translate(${view.x}px, ${view.y}px)`,
+                    maxWidth: "none",
+                    direction: "ltr",
+                  }
+                : { width: "100%", height: "auto", direction: "ltr" }
+            }
             role="group"
             aria-label="مجسم الأسنان"
-            className="relative z-10 block max-w-none select-none overflow-hidden"
+            className="block max-w-none select-none overflow-hidden"
             onClick={(event) => {
               const fdi = toothAt(event);
               if (fdi) toggle(fdi);

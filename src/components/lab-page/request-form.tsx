@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Script from "next/script";
 import clsx from "clsx";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { Check, ChevronDown, FileUp, Loader2, Lock, Send, X } from "lucide-react";
+import { Check, FileUp, Loader2, Lock, Send } from "lucide-react";
 import { FileDrop } from "@/components/file-drop";
 import { ToothChart } from "@/components/tooth-chart";
 import { MyRequests } from "@/components/lab-page/my-requests";
@@ -136,14 +136,13 @@ declare global {
 export function LabRequestForm({ page, siteKey, preview = false }: Props) {
   const formRef = useRef<HTMLFormElement>(null);
   const teethRef = useRef<HTMLDivElement>(null);
-  const teethButtonRef = useRef<HTMLButtonElement>(null);
+  const teethFocusRef = useRef<HTMLDivElement>(null);
   const startedAt = useRef<number>(0);
   const [values, setValues] = useState<RequestInput>(EMPTY);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [stage, setStage] = useState<"idle" | "sending" | "uploading">("idle");
   const [done, setDone] = useState<RequestDone | null>(null);
-  const [teethOpen, setTeethOpen] = useState(false);
   const [scan, setScan] = useState<File | null>(null);
   const [formKey, setFormKey] = useState(0);
   const accent = LAB_PAGE_THEMES[page.theme].accent;
@@ -193,12 +192,10 @@ export function LabRequestForm({ page, siteKey, preview = false }: Props) {
 
   function showErrors(next: Record<string, string>) {
     setErrors(next);
-    // الأسنان إجبارية: نفتح المجسم عشان الدكتور يشوف يختار منين
-    if (next.teeth) setTeethOpen(true);
     requestAnimationFrame(() => {
       const first = formRef.current?.querySelector("[data-error='true']");
       first?.scrollIntoView({ behavior: "smooth", block: "center" });
-      if (first && first === teethRef.current) teethButtonRef.current?.focus({ preventScroll: true });
+      if (first && first === teethRef.current) teethFocusRef.current?.focus({ preventScroll: true });
     });
   }
 
@@ -453,61 +450,25 @@ export function LabRequestForm({ page, siteKey, preview = false }: Props) {
             errors.teeth ? "border-red-400 bg-red-50/50 ring-4 ring-red-100" : "border-slate-200 bg-slate-50/60",
           )}
         >
-          <button
-            ref={teethButtonRef}
-            type="button"
-            onClick={() => setTeethOpen((open) => !open)}
-            aria-expanded={teethOpen}
-            aria-invalid={Boolean(errors.teeth)}
+          <div
+            ref={teethFocusRef}
+            tabIndex={-1}
             aria-describedby={errors.teeth ? "lp-teeth-error" : undefined}
-            className="flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-start outline-none focus-visible:ring-4 focus-visible:ring-[var(--lp-ring)]"
+            className="px-4 pb-2 pt-3.5 outline-none"
           >
-            <span>
-              <span className="block text-[14px] font-semibold text-slate-800">
-                الأسنان <span className="text-[12px] font-bold text-red-600">مطلوب *</span>
-              </span>
-              <span
-                className={clsx("mt-0.5 block text-[13px]", errors.teeth ? "text-red-600" : "text-slate-500")}
-                dir={values.teeth.length ? "ltr" : undefined}
-              >
-                {values.teeth.length ? values.teeth.join(" · ") : "دوس هنا واختار السنة (أو الأسنان) على المجسم"}
-              </span>
+            <span className="block text-[14px] font-semibold text-slate-800">
+              الأسنان <span className="text-[12px] font-bold text-red-600">مطلوب *</span>
             </span>
-            <ChevronDown size={20} className={clsx("shrink-0 text-slate-400 transition", teethOpen && "rotate-180")} />
-          </button>
-          {teethOpen ? (
-            <div
-              className="fixed inset-0 z-50 flex items-end bg-slate-950/40 p-0 @lg:static @lg:block @lg:bg-transparent"
-              role="dialog"
-              aria-label="اختيار الأسنان"
+            <span
+              className={clsx("mt-0.5 block text-[13px]", errors.teeth ? "text-red-600" : "text-slate-500")}
+              dir={values.teeth.length ? "ltr" : undefined}
             >
-              <div className="max-h-[calc(100dvh-0.75rem)] w-full overflow-y-auto rounded-t-[1.75rem] bg-white p-4 pb-5 shadow-2xl @lg:max-h-none @lg:rounded-none @lg:border-t @lg:border-slate-200 @lg:p-3 @lg:shadow-none">
-                <div className="mb-3 flex items-center justify-between gap-3 @lg:hidden">
-                  <div>
-                    <p className="text-[15px] font-bold text-slate-900">اختار الأسنان المطلوبة</p>
-                    <p className="mt-0.5 text-[12px] text-slate-500">اضغط على السن ثم اضغط تم</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setTeethOpen(false)}
-                    className="flex size-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600"
-                    aria-label="إغلاق اختيار الأسنان"
-                  >
-                    <X size={19} />
-                  </button>
-                </div>
-                <ToothChart editable name="lp-teeth" value={values.teeth} onChange={(teeth) => set("teeth", teeth)} selectedFill={accent} />
-                <button
-                  type="button"
-                  onClick={() => setTeethOpen(false)}
-                  className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--lp-accent)] text-[15px] font-bold text-white shadow-lg shadow-[var(--lp-ring)] @lg:hidden"
-                >
-                  <Check size={18} />
-                  تم {values.teeth.length ? `(${values.teeth.length})` : ""}
-                </button>
-              </div>
-            </div>
-          ) : null}
+              {values.teeth.length ? values.teeth.join(" · ") : "دوس على السنة (أو الأسنان) في المجسم"}
+            </span>
+          </div>
+          <div className="border-t border-slate-200 bg-white p-3">
+            <ToothChart editable name="lp-teeth" value={values.teeth} onChange={(teeth) => set("teeth", teeth)} selectedFill={accent} />
+          </div>
           {errors.teeth ? (
             <p id="lp-teeth-error" role="alert" className="px-4 pb-3 pt-1 text-[13px] font-semibold text-red-600">
               {errors.teeth}
