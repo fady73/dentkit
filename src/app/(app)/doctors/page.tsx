@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Building2, ClipboardList, Phone, Wallet } from "lucide-react";
 import { Card, EmptyState, PageHeader, Pill, tdClass, thClass, trClass } from "@/components/ui";
 import { NewDoctorModal } from "@/components/new-doctor-modal";
+import { CopyLinkButton } from "@/components/copy-link-button";
+import { getAppUrl } from "@/lib/origin";
 import { DoctorSearch } from "@/components/doctor-search";
 import { requireSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
@@ -36,20 +38,24 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Prom
   const isOwner = seesMoney(ctx.role);
   const today = cairoToday();
 
-  type DoctorRow = { id: string; name: string; clinic: string | null; phone: string };
-  const [doctors, { data: orders }] = await Promise.all([
+  type DoctorRow = { id: string; name: string; clinic: string | null; phone: string; portal_token?: string | null };
+  // لينك الدكتور للمالك بس (الفني ما بيشوفش التوكن). لو عمود portal_token مش موجود (027) بنرجع للقايمة من غيره.
+  const ownerDoctors = async (): Promise<DoctorRow[]> => {
+    const withLink = await supabase.from("doctors").select("id, name, clinic, phone, portal_token").order("name");
+    if (!withLink.error) return (withLink.data ?? []) as DoctorRow[];
+    const plain = await supabase.from("doctors").select("id, name, clinic, phone").order("name");
+    return (plain.data ?? []) as DoctorRow[];
+  };
+  const [doctors, { data: orders }, origin] = await Promise.all([
     isOwner
-      ? supabase
-          .from("doctors")
-          .select("id, name, clinic, phone")
-          .order("name")
-          .then(({ data }) => (data ?? []) as DoctorRow[])
+      ? ownerDoctors()
       : listDoctorDirectory(supabase).then((rows) => rows.map((d): DoctorRow => ({ ...d, clinic: null, phone: "" }))),
     supabase
       .from("orders")
       .select("doctor_id, status, cancelled_at, created_at")
       .order("created_at", { ascending: false })
       .limit(5000),
+    isOwner ? getAppUrl() : Promise.resolve(""),
   ]);
 
   // الأرصدة الكلية لصاحب المعمل بس. الفني مابيحمّلش أي رقم فلوس
@@ -159,6 +165,7 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Prom
                   <th className={thClass}>عدد الطلبات المفتوحة</th>
                   {isOwner ? <th className={thClass}>الرصيد</th> : null}
                   <th className={thClass}>آخر طلب</th>
+                  {isOwner ? <th className={thClass}>لينك الدكتور</th> : null}
                 </tr>
               </thead>
               <tbody>
@@ -198,7 +205,7 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Prom
                       ) : null}
                       <td className={tdClass}>
                         {stat?.open ? (
-                          <Pill tone="teal">{stat.open} مفتوحة</Pill>
+                          <Pill tone="teal">{formatCount(stat.open, NOUNS.order)} مفتوح</Pill>
                         ) : (
                           <Pill tone="gray">لا شيء مفتوح</Pill>
                         )}
@@ -211,6 +218,18 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Prom
                       <td className={`${tdClass} text-muted`}>
                         {stat?.last ? formatRelativeDay(stat.last.slice(0, 10), today) : "—"}
                       </td>
+                      {isOwner ? (
+                        <td className={tdClass}>
+                          {/* فوق رابط الصف (after:absolute) عشان الضغط ينسخ مش يفتح صفحة الدكتور */}
+                          <span className="relative z-10 inline-flex">
+                            {doctor.portal_token && origin ? (
+                              <CopyLinkButton url={`${origin}/d/${doctor.portal_token}`} compact />
+                            ) : (
+                              <span className="text-[13px] text-muted">—</span>
+                            )}
+                          </span>
+                        </td>
+                      ) : null}
                     </tr>
                   );
                 })}
@@ -219,7 +238,7 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Prom
           </div>
         ) : (
           <EmptyState
-            title={q ? "مفيش دكتور بالاسم ده." : "مفيش أطباء لسه."}
+            title={q ? "مفيش دكتور بالاسم ده." : "مفيش دكاترة لسه."}
             action={q ? undefined : { href: "/doctors/new", label: "دكتور جديد" }}
           />
         )}

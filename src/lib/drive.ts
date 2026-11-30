@@ -75,6 +75,16 @@ export function driveAuthUrl(origin: string, state: string): string {
 
 type DriveRow = { email: string | null; folder_id: string; refresh_token: string };
 
+/**
+ * المعمل يقدر يرفع ملفات الطلبات؟ لو مفاتيح جوجل مش متظبطة على السيرفر الرفع بيروح Supabase (متاح دايمًا)،
+ * غير كده لازم درايف المعمل يكون مربوط.
+ */
+export async function canUploadOrderFiles(labId: string): Promise<boolean> {
+  if (!googleDriveConfigured()) return true;
+  const row = await readRow(labId);
+  return Boolean(row?.refresh_token && row.folder_id);
+}
+
 export async function driveAccountEmail(labId: string): Promise<string | null> {
   const row = await readRow(labId);
   return row?.email ?? null;

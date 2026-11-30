@@ -56,6 +56,8 @@ type Props = {
   followUpLabel?: string;
   whatsappDefault: boolean;
   today: string;
+  /** درايف المعمل مربوط (أو الرفع على Supabase). false = الملفات مش هتترفع */
+  driveConnected?: boolean;
 };
 
 const MATERIAL_OPTIONS = ["Zirconia Katana HT", "Zirconia Multilayer", "E-max (IPS Lithium Disilicate)", "PMMA", "PFM (معدن + بورسلين)", "Acrylic"];
@@ -174,6 +176,7 @@ export function OrderForm({
   followUpLabel,
   whatsappDefault,
   today,
+  driveConnected,
 }: Props) {
   const [state, formAction, pending] = useActionState<OrderFormState, FormData>(createOrder, null);
   const [checked, setChecked] = useState(false);
@@ -827,6 +830,20 @@ export function OrderForm({
             >
               مرفقات المسح والصور (STL / OBJ)
             </Label>
+            {driveConnected === false ? (
+              <p className="mb-2 rounded-lg bg-h-fffaeb px-3 py-2 text-[12px] leading-5 text-warn">
+                {isOwner ? (
+                  <>
+                    <a href="/settings?tab=drive" target="_blank" rel="noreferrer" className="font-semibold underline">
+                      اربط درايف عشان ترفع الملفات
+                    </a>
+                    . الطلب هيتسجل عادي من غير الملفات لحد ما تربطه.
+                  </>
+                ) : (
+                  "جوجل درايف مش مربوط، فالملفات مش هتترفع. قول لصاحب المعمل يربطه من الإعدادات."
+                )}
+              </p>
+            ) : null}
             <label
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {

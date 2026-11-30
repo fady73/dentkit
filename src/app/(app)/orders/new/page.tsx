@@ -1,4 +1,5 @@
 import { OrderForm } from "@/components/order-form";
+import { canUploadOrderFiles } from "@/lib/drive";
 import { requireSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { getCatalog, getWorkTypes } from "@/lib/queries";
@@ -87,6 +88,7 @@ export default async function NewOrderPage({
         followUpLabel={followUpLabel}
         whatsappDefault={settings.on_order_created}
         today={cairoToday()}
+        driveConnected={await canUploadOrderFiles(ctx.lab.id)}
       />
     </>
   );
