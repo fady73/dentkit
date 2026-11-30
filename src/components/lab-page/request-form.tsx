@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Script from "next/script";
 import clsx from "clsx";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { Check, ChevronDown, FileUp, Loader2, Lock, Send } from "lucide-react";
+import { Check, ChevronDown, FileUp, Loader2, Lock, Send, X } from "lucide-react";
 import { FileDrop } from "@/components/file-drop";
 import { ToothChart } from "@/components/tooth-chart";
 import { MyRequests } from "@/components/lab-page/my-requests";
@@ -476,8 +476,36 @@ export function LabRequestForm({ page, siteKey, preview = false }: Props) {
             <ChevronDown size={20} className={clsx("shrink-0 text-slate-400 transition", teethOpen && "rotate-180")} />
           </button>
           {teethOpen ? (
-            <div className="border-t border-slate-200 bg-white p-3">
-              <ToothChart editable name="lp-teeth" value={values.teeth} onChange={(teeth) => set("teeth", teeth)} selectedFill={accent} />
+            <div
+              className="fixed inset-0 z-50 flex items-end bg-slate-950/40 p-0 @lg:static @lg:block @lg:bg-transparent"
+              role="dialog"
+              aria-label="اختيار الأسنان"
+            >
+              <div className="max-h-[calc(100dvh-0.75rem)] w-full overflow-y-auto rounded-t-[1.75rem] bg-white p-4 pb-5 shadow-2xl @lg:max-h-none @lg:rounded-none @lg:border-t @lg:border-slate-200 @lg:p-3 @lg:shadow-none">
+                <div className="mb-3 flex items-center justify-between gap-3 @lg:hidden">
+                  <div>
+                    <p className="text-[15px] font-bold text-slate-900">اختار الأسنان المطلوبة</p>
+                    <p className="mt-0.5 text-[12px] text-slate-500">اضغط على السن ثم اضغط تم</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setTeethOpen(false)}
+                    className="flex size-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600"
+                    aria-label="إغلاق اختيار الأسنان"
+                  >
+                    <X size={19} />
+                  </button>
+                </div>
+                <ToothChart editable name="lp-teeth" value={values.teeth} onChange={(teeth) => set("teeth", teeth)} selectedFill={accent} />
+                <button
+                  type="button"
+                  onClick={() => setTeethOpen(false)}
+                  className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--lp-accent)] text-[15px] font-bold text-white shadow-lg shadow-[var(--lp-ring)] @lg:hidden"
+                >
+                  <Check size={18} />
+                  تم {values.teeth.length ? `(${values.teeth.length})` : ""}
+                </button>
+              </div>
             </div>
           ) : null}
           {errors.teeth ? (
