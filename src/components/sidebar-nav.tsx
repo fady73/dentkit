@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   Banknote,
   BellRing,
   ClipboardList,
   CreditCard,
+  Globe,
   KeyRound,
   LayoutDashboard,
   PackageCheck,
@@ -21,6 +22,7 @@ import {
 } from "lucide-react";
 import clsx from "clsx";
 import type { Role } from "@/lib/domain/status";
+import { DOCTOR_REQUESTS_HREF } from "@/lib/doctor-requests-url";
 
 const GROUPS = [
   {
@@ -62,16 +64,24 @@ const GROUPS = [
 // قسم الحسابات بتابين: المستحقات والفواتير. المصروفات والأرباح خانة لوحدها.
 const FINANCE_PATHS = ["/receivables", "/accounts"];
 
-function isActive(pathname: string, href: string) {
+function isActive(pathname: string, href: string, status: string | null) {
   if (href === "/receivables") return FINANCE_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
-  if (href === "/orders") return pathname === "/orders" || (pathname.startsWith("/orders/") && pathname !== "/orders/new");
+  if (href === DOCTOR_REQUESTS_HREF) return pathname === "/orders" && status === "requests";
+  if (href === "/orders") {
+    if (pathname === "/orders") return status !== "requests";
+    return pathname.startsWith("/orders/") && pathname !== "/orders/new";
+  }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 // نص العلامة وعنوانها لكل خانة. الافتراضي "جديد": على "الطلبات" = طلبات مستلمة لسه متبدأتش + طلبات من صفحة المعمل محتاجة مراجعة.
 const BADGE_TEXT: Record<string, { title: string; text: (count: number) => string }> = {
   "/payments/transfers": { title: "تحويلات في انتظار التأكيد", text: (count) => `${count} معلّق` },
+  [DOCTOR_REQUESTS_HREF]: { title: "طلبات من صفحة المعمل محتاجة مراجعة", text: (count) => `${count} معلّق` },
 };
+
+// بيظهر تحت "الطلبات" بس لو صفحة المعمل منشورة واستقبال الطلبات شغال
+const LAB_PAGE_ITEM = { href: DOCTOR_REQUESTS_HREF, label: "طلبات الصفحة", icon: Globe, ownerOnly: false } as const;
 const DEFAULT_BADGE = {
   title: "طلبات جديدة: مستلمة لسه متبدأتش أو طلبات من صفحة المعمل محتاجة مراجعة",
   text: (count: number) => `${count} جديد`,
@@ -84,18 +94,24 @@ export function SidebarNav({
   badges = {},
   hidden = [],
   isAdmin = false,
+  labPageLive = false,
 }: {
   role: Role;
+  /** صفحة المعمل منشورة وبتستقبل طلبات: خانة "طلبات الصفحة" بتظهر */
+  labPageLive?: boolean;
   badges?: Partial<Record<string, number>>;
   /** صفحات مخفية من المنيو (مثلاً المصروفات في الباقة المجانية) */
   hidden?: readonly string[];
   isAdmin?: boolean;
 }) {
   const pathname = usePathname();
+  const status = useSearchParams().get("status");
   const groups = GROUPS.map((group) => ({
     label: group.label,
     items: [
-      ...group.items,
+      ...(group.label === "التشغيل" && labPageLive
+        ? [group.items[0], group.items[1], LAB_PAGE_ITEM, ...group.items.slice(2)]
+        : group.items),
       ...(group.label === "الإدارة" && isAdmin ? [ADMIN_ITEM] : []),
     ].filter((item) => {
       if (hidden.includes(item.href)) return false;
@@ -111,7 +127,7 @@ export function SidebarNav({
         <div key={group.label} className="flex flex-col gap-1">
           <p className="px-3 pb-1 text-[11px] font-medium text-white/45">{group.label}</p>
           {group.items.map(({ href, label, icon: Icon }) => {
-            const active = isActive(pathname, href);
+            const active = isActive(pathname, href, status);
             const badge = badges[href] ?? 0;
             const badgeText = BADGE_TEXT[href] ?? DEFAULT_BADGE;
             return (

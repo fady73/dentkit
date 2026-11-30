@@ -9,7 +9,8 @@ import { requireSession } from "@/lib/session";
 import { ordersBadgeCount } from "@/lib/doctor-requests-url";
 import { getLabAccess } from "@/lib/plan-access";
 import { hasFeature } from "@/lib/plans";
-import { getLayoutCounts, getPendingRequests, getPendingTransfers } from "@/lib/layout-counts";
+import { getLabPageLive, getLayoutCounts, getPendingRequests, getPendingTransfers } from "@/lib/layout-counts";
+import { DOCTOR_REQUESTS_HREF } from "@/lib/doctor-requests-url";
 import { TransfersRealtime } from "@/components/transfers-realtime";
 import { RequestsRealtime } from "@/components/requests-realtime";
 import { currentPlatformAdmin } from "@/lib/platform-admin";
@@ -28,19 +29,29 @@ import { signOut } from "../(auth)/actions";
 async function SidebarWithBadges({ role, hidden, labId }: { role: Role; hidden: string[]; labId: string }) {
   // رابط الأدمن بيظهر لأدمن المنصة بس (جدول platform_admins)
   // طلبات صفحة المعمل اللي ما نزلتش أوردر لوحدها بتتعد على خانة "الطلبات" (لو الباقة بتفتح الصفحة العامة بس)
-  const [counts, platformAdmin, pendingTransfers, pendingRequests] = await Promise.all([
+  const [counts, platformAdmin, pendingTransfers, labPage] = await Promise.all([
     getLayoutCounts(),
     role === "owner" ? currentPlatformAdmin() : Promise.resolve(null),
     role === "owner" ? getPendingTransfers() : Promise.resolve(0),
-    getLabAccess(labId).then((access) => (hasFeature(access, "lab_public_page") ? getPendingRequests(labId, role) : 0)),
+    getLabAccess(labId).then(async (access) => {
+      if (!hasFeature(access, "lab_public_page")) return { pending: 0, live: false };
+      const [pending, live] = await Promise.all([getPendingRequests(labId, role), getLabPageLive(labId, role)]);
+      return { pending, live };
+    }),
   ]);
   const isAdmin = Boolean(platformAdmin);
+  // لو خانة "طلبات الصفحة" ظاهرة، عدّاد الطلبات المعلّقة بيبقى عليها، و"الطلبات" بتعد المستلم بس
   return (
     <SidebarNav
       role={role}
-      badges={{ "/orders": ordersBadgeCount(counts.received, pendingRequests), "/payments/transfers": pendingTransfers }}
+      badges={{
+        "/orders": labPage.live ? counts.received : ordersBadgeCount(counts.received, labPage.pending),
+        [DOCTOR_REQUESTS_HREF]: labPage.pending,
+        "/payments/transfers": pendingTransfers,
+      }}
       hidden={hidden}
       isAdmin={isAdmin}
+      labPageLive={labPage.live}
     />
   );
 }

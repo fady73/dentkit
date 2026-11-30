@@ -21,6 +21,7 @@ import { ORDER_STATUSES, STATUS_LABELS, isOrderStatus, seesMoney } from "@/lib/d
 import { NOUNS, formatCount } from "@/lib/domain/arabic";
 import { ORDER_COUNT_MEANING } from "@/lib/domain/order-counts";
 import { countedOrders, getOrderCounts } from "@/lib/order-counts";
+import { getPendingRequests } from "@/lib/layout-counts";
 
 export const metadata = { title: "الطلبات | DentKit" };
 
@@ -99,9 +100,13 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   const pendingStrip = (
     <LabPagePendingStrip items={pendingReview.items} total={pendingReview.total} canManage={isOwner} />
   );
+  // نفس عداد خانة "طلبات الصفحة" في السايدبار: الطلبات اللي محتاجة مراجعة
+  const pendingRequests = requestsOn ? await getPendingRequests(ctx.lab.id, ctx.role) : 0;
   const filters = [
     ...FILTERS,
-    ...(requestsOn ? [{ key: "requests", label: LAB_PAGE_ORIGIN_LABEL }] : []),
+    ...(requestsOn
+      ? [{ key: "requests", label: pendingRequests ? `${LAB_PAGE_ORIGIN_LABEL} (${pendingRequests} معلّق)` : LAB_PAGE_ORIGIN_LABEL }]
+      : []),
   ];
   const filtersCard = (base: Params) => (
     <Card className="mb-6 space-y-4 border-transparent p-4">
