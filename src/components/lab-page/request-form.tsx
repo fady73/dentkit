@@ -32,6 +32,55 @@ type Props = {
 
 const REMEMBER_KEY = "dentkit-lp-doctor";
 
+/**
+ * رفع ملفات الطلب بعد ما اتسجل: كلهم مع بعض على روابط الرفع الموقّعة، وبعدين تسجيلهم على الطلب.
+ * بيرجّع رسالة تحذير لو فيه ملفات ما اترفعتش، أو null.
+ */
+async function uploadRequestFiles(
+  files: File[],
+  uploads: { index: number; path: string; token: string }[],
+  requestId: string,
+  token: string,
+): Promise<string | null> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const done: { path: string; name: string }[] = [];
+  if (url && key) {
+    const supabase = createSupabaseClient(url, key, { auth: { persistSession: false } });
+    const results = await Promise.all(
+      uploads.map(async (upload) => {
+        const file = files[upload.index];
+        if (!file) return null;
+        // الـ mime من الامتداد: ويندوز بيبعت STL بنوع غريب والبكت بيرفضه
+        const { error } = await supabase.storage.from(REQUEST_BUCKET).uploadToSignedUrl(upload.path, upload.token, file, {
+          contentType: requestMimeFor(fileExtension(file.name) ?? ""),
+        });
+        if (error) {
+          console.error("[lab-page] upload failed", file.name, error.message);
+          return null;
+        }
+        return { path: upload.path, name: file.name };
+      }),
+    );
+    for (const result of results) if (result) done.push(result);
+  } else {
+    console.error("[lab-page] upload skipped: supabase env مش موجود");
+  }
+  const finalized = done.length
+    ? await finalizeLabPageRequest({
+        requestId,
+        finalizeToken: token,
+        paths: done.map((item) => item.path),
+        names: done.map((item) => item.name),
+      }).catch(() => ({ ok: false, saved: 0, rejected: done.length }))
+    : { ok: false, saved: 0, rejected: 0 };
+  if (!finalized.ok) console.error("[lab-page] finalize failed", finalized);
+  if (finalized.saved >= files.length) return null;
+  return finalized.saved === 0
+    ? "الطلب وصل، بس الملفات ما اترفعتش. ابعتها للمعمل على الواتساب."
+    : `الطلب وصل، بس ${files.length - finalized.saved} من الملفات ما اترفعش. ابعته للمعمل على الواتساب.`;
+}
+
 const EMPTY: RequestInput = {
   doctorName: "",
   doctorPhone: "",
@@ -247,44 +296,9 @@ export function LabRequestForm({ page, siteKey, preview = false }: Props) {
         // مش مهم
       }
 
-      let warning: string | null = null;
+      // optimistic: شاشة "طلبك وصل" بتظهر على طول بعد تسجيل الطلب، والملفات بتترفع في الخلفية (مع بعض مش ورا بعض)
       const uploads = result.uploads ?? [];
-      if (files.length && result.requestId && result.finalizeToken) {
-        setStage("uploading");
-        const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-        const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-        const paths: string[] = [];
-        const names: string[] = [];
-        if (url && key) {
-          const supabase = createSupabaseClient(url, key, { auth: { persistSession: false } });
-          for (const upload of uploads) {
-            const file = files[upload.index];
-            if (!file) continue;
-            // الـ mime من الامتداد: ويندوز بيبعت STL بنوع غريب والبكت بيرفضه
-            const { error } = await supabase.storage.from(REQUEST_BUCKET).uploadToSignedUrl(upload.path, upload.token, file, {
-              contentType: requestMimeFor(fileExtension(file.name) ?? ""),
-            });
-            if (error) {
-              console.error("[lab-page] upload failed", file.name, error.message);
-              continue;
-            }
-            paths.push(upload.path);
-            names.push(file.name);
-          }
-        } else {
-          console.error("[lab-page] upload skipped: supabase env مش موجود");
-        }
-        const finalized = paths.length
-          ? await finalizeLabPageRequest({ requestId: result.requestId, finalizeToken: result.finalizeToken, paths, names })
-          : { ok: false, saved: 0, rejected: 0 };
-        if (!finalized.ok) console.error("[lab-page] finalize failed", finalized);
-        if (finalized.saved < files.length) {
-          warning =
-            finalized.saved === 0
-              ? "الطلب وصل، بس الملفات ما اترفعتش. ابعتها للمعمل على الواتساب."
-              : `الطلب وصل، بس ${files.length - finalized.saved} من الملفات ما اترفعش. ابعته للمعمل على الواتساب.`;
-        }
-      }
+      const willUpload = files.length > 0 && Boolean(result.requestId && result.finalizeToken);
 
       const trackToken = result.trackToken ?? null;
       const order = result.order ?? null;
@@ -308,11 +322,17 @@ export function LabRequestForm({ page, siteKey, preview = false }: Props) {
       setDone({
         orderNumber: order?.number ?? null,
         pending: !order,
-        warning,
+        warning: null,
+        uploading: willUpload ? files.length : 0,
         trackUrl: link?.url ?? null,
         trackPath: link?.path ?? null,
       });
       formRef.current?.closest("section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+      if (willUpload && result.requestId && result.finalizeToken) {
+        const warning = await uploadRequestFiles(files, uploads, result.requestId, result.finalizeToken);
+        setDone((current) => (current ? { ...current, uploading: 0, warning } : current));
+      }
     } catch (error) {
       console.error("[lab-page] submit failed", error);
       setFormError("حصلت مشكلة في الاتصال. اتأكد من النت وجرّب تاني.");

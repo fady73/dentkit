@@ -1038,19 +1038,17 @@ export function OrderForm({
         </div>
       </div>
 
+      {/* من غير blur يغطي الصفحة: شريط صغير والزرار بيلف، والطلب بيفتح على طول بعد التسجيل.
+          الملفات بتكمّل رفع على السيرفر بعد ما الصفحة تفتح. */}
       {pending ? (
         <div
           role="status"
           aria-live="polite"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-page/80 backdrop-blur-sm"
+          className="pointer-events-none fixed inset-x-0 top-3 z-50 flex justify-center px-4"
         >
-          <div className="flex flex-col items-center gap-3 rounded-2xl bg-h-ffffff px-8 py-6 shadow-lg">
-            <Loader2 size={32} className="animate-spin text-brand" />
-            <p className="font-semibold text-ink">جاري تسجيل الطلب...</p>
-            <p className="text-[13px] text-muted">
-              {files.length > 0 ? `بنرفع ${formatCount(files.length, NOUNS.file)}، ممكن ياخد لحظات. ` : ""}
-              متقفلش الصفحة.
-            </p>
+          <div className="flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-[13px] font-medium text-white shadow-lg">
+            <Loader2 size={16} className="animate-spin" />
+            {files.length > 0 ? `بنسجل الطلب ونبعت ${formatCount(files.length, NOUNS.file)}...` : "بنسجل الطلب..."}
           </div>
         </div>
       ) : null}

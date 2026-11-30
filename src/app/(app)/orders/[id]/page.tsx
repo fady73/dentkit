@@ -99,7 +99,15 @@ export default async function OrderPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ created?: string; error?: string; uploadFailed?: string; drive?: string; panel?: string; edit?: string }>;
+  searchParams: Promise<{
+    created?: string;
+    error?: string;
+    uploadFailed?: string;
+    uploading?: string;
+    drive?: string;
+    panel?: string;
+    edit?: string;
+  }>;
 }) {
   const ctx = await requireSession();
   const { id } = await params;
@@ -222,6 +230,12 @@ export default async function OrderPage({
       ) : null}
       {query.drive === "full" ? (
         <Banner tone="danger">الطلب اتسجل، بس الملف ما اترفعش. جوجل درايف بتاعك امتلى. فضي مساحة أو زود مساحة الحساب وبعدين ارفع الملف تاني.</Banner>
+      ) : null}
+      {query.uploading ? (
+        <Banner tone="ok">
+          بنرفع {formatCount(Number(query.uploading) || 0, NOUNS.file)} في الخلفية. هتظهر في الملفات تحت خلال ثواني، حدّث الصفحة لو
+          ما ظهرتش.
+        </Banner>
       ) : null}
       {query.uploadFailed ? (
         <Banner tone="warn">الطلب اتسجل لكن {formatCount(Number(query.uploadFailed) || 0, NOUNS.file)} ما اترفعش (الحد 15 ميجا للملف).</Banner>

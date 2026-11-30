@@ -15,6 +15,8 @@ export type RequestDone = {
   orderNumber: number | null;
   pending: boolean;
   warning: string | null;
+  /** عدد الملفات اللي لسه بتترفع في الخلفية بعد ما الطلب اتسجل (0 = خلصت أو مفيش) */
+  uploading?: number;
   trackUrl: string | null;
   trackPath: string | null;
 };
@@ -107,6 +109,12 @@ export function RequestSuccess({
           </div>
           <p className="mt-3 text-center text-[12px] leading-5 text-slate-500">احفظ اللينك ده. ومحفوظ كمان على الجهاز ده في «طلباتي» فوق الفورم.</p>
         </div>
+      ) : null}
+      {done.uploading ? (
+        <p className="mt-4 flex max-w-md items-center gap-2 rounded-xl bg-sky-50 px-4 py-3 text-[14px] text-sky-800 ring-1 ring-sky-200">
+          <Hourglass size={16} className="shrink-0 animate-pulse" />
+          الطلب وصل. بنرفع {done.uploading === 1 ? "الملف" : `${done.uploading} ملفات`} دلوقتي، خلّي الصفحة مفتوحة ثواني.
+        </p>
       ) : null}
       {done.warning ? (
         <p className="mt-4 max-w-md rounded-xl bg-amber-50 px-4 py-3 text-[14px] text-amber-800 ring-1 ring-amber-200">{done.warning}</p>

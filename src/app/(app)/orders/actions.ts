@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireSession } from "@/lib/session";
 import { fail, text, type ActionState } from "@/lib/action-state";
@@ -40,16 +41,20 @@ export type OrderFormState = {
 const MAX_FILES = 10;
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
 
+type DriveTarget = Awaited<ReturnType<typeof labAccessToken>>;
+
 async function uploadFiles(input: {
   labId: string;
   orderId: string;
   files: File[];
+  /** لو اتجاب قبل كده (الفحص السريع قبل الرد) منجيبوش تاني */
+  drive?: DriveTarget;
 }): Promise<{ failed: number; notConnected?: boolean; driveFull?: boolean }> {
   const supabase = await createClient();
   // لحد ما مفاتيح جوجل تتضاف على السيرفر، الرفع يفضل على Supabase
   if (!googleDriveConfigured()) return uploadToSupabase(supabase, input);
 
-  const drive = await labAccessToken(input.labId);
+  const drive = input.drive === undefined ? await labAccessToken(input.labId) : input.drive;
   if (!drive) return { failed: input.files.length, notConnected: true };
 
   let failed = 0;
@@ -219,24 +224,39 @@ export async function createOrder(_prev: OrderFormState, formData: FormData): Pr
     }
   }
 
+  // الرد بيرجع على طول بعد تسجيل الطلب. الرفع والإشعارات والواتساب بيكمّلوا بعد الرد (after)
+  // عشان "تسجيل الطلب" ما يستناش 5 ثواني. الفحوص السريعة (درايف مربوط؟ الملف كبير؟) قبل الرد عشان رسايلها تظهر.
   const files = pickFiles(formData);
-  const [, uploaded] = await Promise.all([
-    supabase.from("order_events").insert({
-      order_id: id,
-      lab_id: ctx.lab.id,
-      actor_id: ctx.userId,
-      from_status: null,
-      to_status: "receive",
-      note: kind === "remake" ? "إعادة تصنيع" : kind === "repair" ? "إصلاح" : null,
-    }),
-    files.length
-      ? uploadFiles({ labId: ctx.lab.id, orderId: id, files })
-      : Promise.resolve({ failed: 0, notConnected: false, driveFull: false }),
-  ]);
-  const { failed, notConnected, driveFull } = uploaded;
+  const tooBig = files.filter((file) => file.size > MAX_FILE_BYTES).length;
+  const toUpload = files.filter((file) => file.size <= MAX_FILE_BYTES);
+  let drive: DriveTarget | undefined;
+  let notConnected = false;
+  if (toUpload.length && googleDriveConfigured()) {
+    drive = await labAccessToken(ctx.lab.id);
+    notConnected = !drive;
+  }
+
+  await supabase.from("order_events").insert({
+    order_id: id,
+    lab_id: ctx.lab.id,
+    actor_id: ctx.userId,
+    from_status: null,
+    to_status: "receive",
+    note: kind === "remake" ? "إعادة تصنيع" : kind === "repair" ? "إصلاح" : null,
+  });
+
+  if (toUpload.length && !notConnected) {
+    after(async () => {
+      const result = await uploadFiles({ labId: ctx.lab.id, orderId: id, files: toUpload, drive });
+      if (result.failed || result.driveFull) {
+        console.error("[createOrder] background upload", { orderId: id, ...result });
+      }
+      revalidatePath(`/orders/${id}`);
+    });
+  }
 
   // وصل 80% أو الحد؟ المالك يتنبّه مرة واحدة في الدورة
-  if (ordersLimit !== null) fireOrdersUsage({ labId: ctx.lab.id, access });
+  if (ordersLimit !== null) after(() => fireOrdersUsage({ labId: ctx.lab.id, access }));
 
   if (assignedTo) {
     const assigned = orderAssignedNotify({
@@ -248,10 +268,11 @@ export async function createOrder(_prev: OrderFormState, formData: FormData): Pr
       doctorName: doctor.name,
       at: new Date(),
     });
-    if (assigned) fireNotify(assigned);
+    if (assigned) after(() => fireNotify(assigned));
   }
 
   if (formData.get("whatsapp") === "on") {
+    after(async () => {
     const settings = await getWhatsAppSettings(supabase);
     if (settings.on_order_created) {
       const messageId = await queueMessage(supabase, {
@@ -273,11 +294,18 @@ export async function createOrder(_prev: OrderFormState, formData: FormData): Pr
       });
       if (messageId) await deliverMessage(messageId);
     }
+    });
   }
 
   revalidatePath("/today");
   revalidatePath("/orders");
-  const uploadQuery = driveFull ? "&drive=full" : notConnected ? "&drive=0" : failed ? `&uploadFailed=${failed}` : "";
+  const uploadQuery = notConnected
+    ? "&drive=0"
+    : tooBig
+      ? `&uploadFailed=${tooBig}`
+      : toUpload.length
+        ? `&uploading=${toUpload.length}`
+        : "";
   redirect(`/orders/${id}?created=1${uploadQuery}`);
 }
 

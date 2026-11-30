@@ -42,8 +42,9 @@ describe("الإشعارات بعد نجاح العملية", () => {
     const code = read("src/app/(app)/orders/actions.ts");
     expect(code).not.toContain("newOrderNotify");
     const fn = indexOfOrFail(code, "export async function createOrder");
-    const created = indexOfOrFail(code, "const { failed, notConnected, driveFull } = uploaded;", fn);
-    expect(indexOfOrFail(code, "fireOrdersUsage({ labId: ctx.lab.id, access });", fn)).toBeGreaterThan(created);
+    // بعد تسجيل الطلب وحدث الاستلام، وفي after() عشان ما يأخرش الرد
+    const created = indexOfOrFail(code, 'supabase.from("order_events").insert', fn);
+    expect(indexOfOrFail(code, "after(() => fireOrdersUsage({ labId: ctx.lab.id, access }))", fn)).toBeGreaterThan(created);
   });
 
   it("تأكيد ورفض الإيصال: push للدكتور بعد نجاح الـ RPC، ومفيش إشعار للطاقم", () => {

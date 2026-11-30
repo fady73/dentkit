@@ -21,6 +21,7 @@ import { formatEGP } from "@/lib/domain/billing";
 import { hasFeature } from "@/lib/plans";
 import { fireNotify, fireOrdersUsage } from "@/lib/notify-hooks";
 import { newOrderNotify, paymentTransferNotify } from "@/lib/notify-events";
+import { after } from "next/server";
 
 export type DoctorOrderState = { error?: string; fieldErrors?: Record<string, string> } | null;
 
@@ -110,38 +111,45 @@ export async function submitDoctorOrder(_prev: DoctorOrderState, formData: FormD
     note: "الدكتور بعت الطلب من لينكه، ومستني تأكيد المعمل",
   });
 
-  for (const [index, file] of files.entries()) {
-    const match = /\.([A-Za-z0-9]{1,8})$/.exec(file.name);
-    const extension = match ? `.${match[1].toLowerCase()}` : ".jpg";
-    const path = `${doctor.labId}/${id}/${Date.now()}-${index + 1}${extension}`;
-    const uploaded = await admin.storage.from("doctor-photos").upload(path, file, {
-      contentType: file.type || "image/jpeg",
-    });
-    if (uploaded.error) {
-      // الطلب اتسجّل، فمنكمّل ونسجّل السبب في اللوج عشان نعرف نتابعه
-      console.error("[doctor-order] photo upload failed", uploaded.error.message);
-      continue;
-    }
-    await admin.from("order_files").insert({
-      lab_id: doctor.labId,
-      order_id: id,
-      path: `dphoto:${path}`,
-      name: file.name.slice(0, 200),
-      size_bytes: file.size,
-    });
-  }
+  // الصور والإشعارات بعد الرد (after): الدكتور بيتحوّل لصفحة الطلب على طول من غير ما يستنى الرفع
+  after(async () => {
+    await Promise.all(
+      files.map(async (file, index) => {
+        const match = /\.([A-Za-z0-9]{1,8})$/.exec(file.name);
+        const extension = match ? `.${match[1].toLowerCase()}` : ".jpg";
+        const path = `${doctor.labId}/${id}/${Date.now()}-${index + 1}${extension}`;
+        const uploaded = await admin.storage.from("doctor-photos").upload(path, file, {
+          contentType: file.type || "image/jpeg",
+        });
+        if (uploaded.error) {
+          // الطلب اتسجّل، فمنكمّل ونسجّل السبب في اللوج عشان نعرف نتابعه
+          console.error("[doctor-order] photo upload failed", uploaded.error.message);
+          return;
+        }
+        await admin.from("order_files").insert({
+          lab_id: doctor.labId,
+          order_id: id,
+          path: `dphoto:${path}`,
+          name: file.name.slice(0, 200),
+          size_bytes: file.size,
+        });
+      }),
+    );
+  });
 
   // إشعارات بعد ما الطلب اتسجّل: المالك والفنيين (من غير سعر)، وتنبيه المالك لو الاستهلاك وصل 80% من الحد
-  fireNotify(
-    newOrderNotify({
-      labId: doctor.labId,
-      orderId: id,
-      doctorName: doctor.doctorName,
-      patientName: patient,
-      caseType: typeof item.name === "string" ? item.name : "",
-    }),
-  );
-  fireOrdersUsage({ labId: doctor.labId, access: doctor.access });
+  after(() => {
+    fireNotify(
+      newOrderNotify({
+        labId: doctor.labId,
+        orderId: id,
+        doctorName: doctor.doctorName,
+        patientName: patient,
+        caseType: typeof item.name === "string" ? item.name : "",
+      }),
+    );
+    fireOrdersUsage({ labId: doctor.labId, access: doctor.access });
+  });
 
   revalidatePath("/today");
   revalidatePath("/orders");

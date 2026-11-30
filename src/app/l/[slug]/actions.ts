@@ -105,14 +105,21 @@ export async function submitLabPageRequest(input: {
 
   // الطلب بينزل أوردر في صفحة الطلبات على طول. لو ما نزلش (حد الباقة مثلًا) بيفضل محفوظ للمالك يراجعه.
   // الدكتور في الحالتين بيشوف "اتبعت" عادي، ولو نزل بياخد رقم الطلب ولينك متابعة الأوردر.
-  const converted = await convertLabPageRequest(created.id, { trigger: "submit" });
+  // تحويل الطلب لأوردر وروابط رفع الملفات ولينك المتابعة مع بعض (مش ورا بعض) عشان "ابعت الطلب" يرد بسرعة
+  const labId = created.lab_id;
+  const requestId = created.id;
+  const [converted, uploads, tracked] = await Promise.all([
+    convertLabPageRequest(requestId, { trigger: "submit" }),
+    signedUploads(admin, labId, requestId, files),
+    admin.from("order_requests").select("track_token").eq("id", requestId).maybeSingle(),
+  ]);
   let order: SubmitResult["order"];
   if (converted.ok) {
     const { data: row } = await admin
       .from("orders")
       .select("number, track_token")
       .eq("id", converted.orderId)
-      .eq("lab_id", created.lab_id)
+      .eq("lab_id", labId)
       .maybeSingle();
     const orderToken = (row as { track_token?: unknown } | null)?.track_token;
     const number = Number((row as { number?: unknown } | null)?.number ?? converted.orderNumber);
@@ -121,21 +128,7 @@ export async function submitLabPageRequest(input: {
     }
   }
 
-  const uploads: NonNullable<SubmitResult["uploads"]> = [];
-  for (const [index, meta] of files.entries()) {
-    const extension = fileExtension(meta.name);
-    if (!extension) continue;
-    const path = `${created.lab_id}/${created.id}/${index + 1}-${randomBytes(6).toString("hex")}.${extension}`;
-    const signed = await admin.storage.from(REQUEST_BUCKET).createSignedUploadUrl(path);
-    if (signed.error || !signed.data) {
-      console.error("[lab-page] signed upload url", signed.error?.message);
-      continue;
-    }
-    uploads.push({ index, path, token: signed.data.token });
-  }
-
-  const { data: tracked } = await admin.from("order_requests").select("track_token").eq("id", created.id).maybeSingle();
-  const trackToken = (tracked as { track_token?: unknown } | null)?.track_token;
+  const trackToken = (tracked.data as { track_token?: unknown } | null)?.track_token;
 
   revalidatePath("/orders");
   return {
@@ -146,6 +139,29 @@ export async function submitLabPageRequest(input: {
     order,
     uploads,
   };
+}
+
+// روابط رفع موقّعة لكل ملف (مع بعض)
+async function signedUploads(
+  admin: ReturnType<typeof createAdminClient>,
+  labId: string,
+  requestId: string,
+  files: { name: string; size: number }[],
+): Promise<NonNullable<SubmitResult["uploads"]>> {
+  const results = await Promise.all(
+    files.map(async (meta, index) => {
+      const extension = fileExtension(meta.name);
+      if (!extension) return null;
+      const path = `${labId}/${requestId}/${index + 1}-${randomBytes(6).toString("hex")}.${extension}`;
+      const signed = await admin.storage.from(REQUEST_BUCKET).createSignedUploadUrl(path);
+      if (signed.error || !signed.data) {
+        console.error("[lab-page] signed upload url", signed.error?.message);
+        return null;
+      }
+      return { index, path, token: signed.data.token };
+    }),
+  );
+  return results.filter((item): item is NonNullable<typeof item> => item !== null);
 }
 
 // بعد ما المتصفح يرفع الملفات: نتأكد إنها موجودة وبالحجم والنوع المسموح، وبعدين نسجّلها على الطلب.
