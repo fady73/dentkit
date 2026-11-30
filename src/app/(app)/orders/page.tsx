@@ -18,6 +18,9 @@ import { catalogNames, getCatalog } from "@/lib/queries";
 import { totalOf } from "@/lib/domain/pricing";
 import { cairoToday, isValidIsoDate } from "@/lib/domain/dates";
 import { ORDER_STATUSES, STATUS_LABELS, isOrderStatus, seesMoney } from "@/lib/domain/status";
+import { NOUNS, formatCount } from "@/lib/domain/arabic";
+import { ORDER_COUNT_MEANING } from "@/lib/domain/order-counts";
+import { countedOrders, getOrderCounts } from "@/lib/order-counts";
 
 export const metadata = { title: "الطلبات | DentKit" };
 
@@ -27,8 +30,17 @@ const FILTERS = [
   { key: "all", label: "الكل" },
   ...ORDER_STATUSES.map((status) => ({ key: status as string, label: STATUS_LABELS[status] })),
   { key: "late", label: "متأخر" },
+  { key: "awaiting", label: "مستني تأكيدك" },
   { key: "cancelled", label: "ملغى" },
 ];
+
+// السطر اللي تحت العنوان: الرقم ده بيعد إيه بالظبط
+const FILTER_MEANING: Record<string, string> = {
+  all: ORDER_COUNT_MEANING.total + "، ومن غير طلبات الدكاترة اللي لسه مستنية تأكيدك",
+  late: ORDER_COUNT_MEANING.late,
+  awaiting: "طلبات بعتها الدكاترة من لينكهم ولسه ما أكّدتهاش. مش بتتحسب في الأرقام لحد ما تتأكد",
+  cancelled: "الطلبات الملغية. مش بتتحسب في أي رقم تاني",
+};
 
 type Params = { status?: string; q?: string; from?: string; to?: string; page?: string; mine?: string };
 
@@ -155,10 +167,12 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
 
   // فلتر صفحة المعمل بيعرض كل اللي جه من الصفحة (حتى الملغي) ومن غير بحث أو تواريخ
   if (!requestsView) {
-    if (isOrderStatus(status)) query = query.eq("status", status).is("cancelled_at", null);
-    else if (status === "late") query = query.neq("status", "delivered").is("cancelled_at", null).lt("due_date", today);
+    // نفس قاعدة العد بتاعة نظرة عامة (lib/order-counts)
+    if (isOrderStatus(status)) query = countedOrders(query).eq("status", status);
+    else if (status === "late") query = countedOrders(query).neq("status", "delivered").lt("due_date", today);
+    else if (status === "awaiting") query = query.is("cancelled_at", null).is("confirmed_at", null);
     else if (status === "cancelled") query = query.not("cancelled_at", "is", null);
-    else query = query.is("cancelled_at", null);
+    else query = countedOrders(query);
 
     if (from) query = query.gte("due_date", from);
     if (to) query = query.lte("due_date", to);
@@ -174,7 +188,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     query = query.or(conditions.join(","));
   }
 
-  const [{ data, count, error: listError }, catalog] = await Promise.all([query, getCatalog()]);
+  const [{ data, count, error: listError }, catalog, counts] = await Promise.all([query, getCatalog(), getOrderCounts()]);
   if (listError && mine) console.error("[orders] mine filter", listError.message);
   // الفني الـ embed بتاع الدكتور بيرجع null، فبنكمّل الاسم من doctors_directory
   const fetched = await fillMissingDoctors(
@@ -190,9 +204,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       ? Promise.resolve(new Set(baseRows.map((row) => row.id)))
       : labPageOrderIds(ctx.lab.id, ctx.role, baseRows.map((row) => row.id)),
   ]);
-  const rows: OrderListRow[] = baseRows
-    .filter((row) => status !== "late" || !awaiting.has(row.id))
-    .map((row) => ({
+  const rows: OrderListRow[] = baseRows.map((row) => ({
       ...row,
       paid: allocations[row.id]?.paid ?? 0,
       awaiting_lab: awaiting.has(row.id),
@@ -216,7 +228,9 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         title={
           <span className="flex items-center gap-3">
             الطلبات
-            <span className="rounded-full bg-h-e6f4f3 px-2.5 py-0.5 text-[13px] font-medium text-brand">{total} طلب</span>
+            <span className="rounded-full bg-h-e6f4f3 px-2.5 py-0.5 text-[13px] font-medium text-brand">
+              {formatCount(total, NOUNS.order)}
+            </span>
           </span>
         }
         actions={
@@ -240,6 +254,19 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       {pendingStrip}
 
       {filtersCard(base)}
+      {!requestsView && !q && !from && !to && !mine && FILTER_MEANING[status] ? (
+        <p className="-mt-3 mb-4 text-[13px] text-muted">
+          {FILTER_MEANING[status]}.
+          {status === "all" && counts.awaitingConfirmation ? (
+            <>
+              {" "}
+              <Link href="/orders?status=awaiting" className="font-medium text-warn hover:underline">
+                {formatCount(counts.awaitingConfirmation, NOUNS.order)} مستني تأكيدك
+              </Link>
+            </>
+          ) : null}
+        </p>
+      ) : null}
       {requestsView ? (
         <p className="-mt-3 mb-4 text-[13px] text-muted">
           الطلبات اللي الدكاترة بعتوها من صفحة المعمل. كل طلب بينزل أوردر هنا على طول وبيتحسب من حد الباقة.
@@ -256,7 +283,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       {total > 0 ? (
         <div className="flex flex-col items-center justify-between gap-3 bg-h-f1f3ff/50 px-4 py-3 text-[13px] text-muted sm:flex-row">
           <span>
-            عرض {rangeStart} إلى {rangeEnd} من أصل {total} طلب
+            عرض {rangeStart} إلى {rangeEnd} من أصل {formatCount(total, NOUNS.order)}
           </span>
           {totalPages > 1 ? (
             <div className="flex items-center gap-1.5">

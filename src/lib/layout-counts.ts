@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient, hasAdminKey } from "@/lib/supabase/admin";
-import { cairoToday } from "@/lib/domain/dates";
+import { countedOrders, getOrderCounts } from "@/lib/order-counts";
 import type { Role } from "@/lib/domain/status";
 
 // عدد التحويلات اللي مستنية تأكيد المالك (badge السايدبار). الـ RLS بترجّع صفر لأي حد غير المالك.
@@ -27,30 +27,13 @@ export const getPendingRequests = cache(async (labId: string, role: Role): Promi
   return error ? 0 : (count ?? 0);
 });
 
-// عدادات الشريط الجانبي والهيدر. cache = استعلام واحد لكل طلب حتى لو اتنادت من أكتر من مكان.
+// عدادات الشريط الجانبي والهيدر. بنفس قاعدة العد بتاعة نظرة عامة والطلبات (lib/order-counts).
 export const getLayoutCounts = cache(async () => {
   const supabase = await createClient();
-  const today = cairoToday();
-
-  const [open, late, received] = await Promise.all([
-    supabase
-      .from("orders")
-      .select("id", { count: "exact", head: true })
-      .neq("status", "delivered")
-      .is("cancelled_at", null),
-    supabase
-      .from("orders")
-      .select("id", { count: "exact", head: true })
-      .neq("status", "delivered")
-      .is("cancelled_at", null)
-      .lt("due_date", today),
+  const [counts, received] = await Promise.all([
+    getOrderCounts(),
     // طلبات لسه في حالة الاستلام ومتبدأتش
-    supabase
-      .from("orders")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "receive")
-      .is("cancelled_at", null),
+    countedOrders(supabase.from("orders").select("id", { count: "exact", head: true })).eq("status", "receive"),
   ]);
-
-  return { open: open.count ?? 0, late: late.count ?? 0, received: received.count ?? 0 };
+  return { open: counts.open, late: counts.late, received: received.count ?? 0 };
 });

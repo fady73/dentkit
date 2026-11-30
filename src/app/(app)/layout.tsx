@@ -21,6 +21,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { StaffPushOptIn } from "@/components/staff-push-opt-in";
 import { PushTokenField } from "@/components/push-token-field";
 import type { Role } from "@/lib/domain/status";
+import { NOUNS, formatCount } from "@/lib/domain/arabic";
 import { signOut } from "../(auth)/actions";
 
 // العدادات بتتحمل بعد ما الهيكل يظهر، فالصفحة متستناش 3 استعلامات قبل أول رسم
@@ -50,12 +51,12 @@ async function HeaderStatus() {
     <>
       <span className="hidden items-center gap-1.5 rounded-full bg-h-e6f4f3 px-3 py-1 text-[13px] font-medium text-brand md:inline-flex">
         <span className="size-2 rounded-full bg-brand" />
-        {open} طلب جاري التشغيل
+        {formatCount(open, NOUNS.order)} مفتوح
       </span>
       <Link
         href="/orders?status=late"
-        aria-label={late ? `${late} طلب متأخر` : "طلبات متأخرة"}
-        title={late ? `${late} طلب متأخر` : "مفيش طلبات متأخرة"}
+        aria-label={late ? `${formatCount(late, NOUNS.order)} متأخر` : "طلبات متأخرة"}
+        title={late ? `${formatCount(late, NOUNS.order)} متأخر` : "مفيش طلبات متأخرة"}
         className="relative flex size-11 items-center justify-center rounded-lg text-muted hover:bg-page hover:text-ink"
       >
         <AlarmClock size={20} />

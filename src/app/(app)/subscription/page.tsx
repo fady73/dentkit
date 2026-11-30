@@ -8,6 +8,9 @@ import { activeUsersCount, accessFrom, ordersThisCycle } from "@/lib/plan-access
 import { OPEN_TO_ALL, PLANS, getLimit, normalizePlanKey, planHighlights, planName, type PlanKey } from "@/lib/plans";
 import { cairoToday, formatDateAr } from "@/lib/domain/dates";
 import { renewLink as buildRenewLink, upgradeLink } from "@/lib/plan-upgrade";
+import { NOUNS, formatCount } from "@/lib/domain/arabic";
+import { ORDER_COUNT_MEANING } from "@/lib/domain/order-counts";
+import { getOrderCounts } from "@/lib/order-counts";
 import { cancelRenewal, resumeRenewal } from "./actions";
 
 export const metadata = { title: "الاشتراك | DentKit" };
@@ -43,7 +46,11 @@ export default async function SubscriptionPage() {
   const expiresAt = row.plan_expires_at ?? null;
   const expiringSoon = isPaid && !expired && access.daysLeft !== null && access.daysLeft <= 7;
 
-  const [cycleInfo, usersUsed] = await Promise.all([ordersThisCycle(supabase), activeUsersCount(supabase)]);
+  const [cycleInfo, usersUsed, counts] = await Promise.all([
+    ordersThisCycle(supabase),
+    activeUsersCount(supabase),
+    getOrderCounts(),
+  ]);
   const ordersUsed = cycleInfo.used;
   const ordersLimit = getLimit(access, "orders_per_month");
   const usersLimit = getLimit(access, "users");
@@ -188,9 +195,18 @@ export default async function SubscriptionPage() {
       <Card className="border-transparent p-6">
         <h2 className="mb-4 text-lg font-semibold">الاستخدام في الفترة دي</h2>
         <div className="grid gap-4 md:grid-cols-2">
-          <Usage label="الطلبات" used={ordersUsed} max={ordersLimit} />
-          <Usage label="المستخدمين" used={usersUsed} max={usersLimit} />
+          <Usage
+            label="الطلبات"
+            used={ordersUsed}
+            max={ordersLimit}
+            hint={`الطلبات اللي اتسجلت من ${formatDateAr(cycleInfo.start)} لحد النهارده، وده اللي بيتحسب على حد الباقة (حتى لو اتلغى بعدين، لأنه اتسجل).`}
+          />
+          <Usage label="المستخدمين" used={usersUsed} max={usersLimit} hint="الحسابات الشغالة في المعمل دلوقتي." />
         </div>
+        <p className="mt-4 text-[13px] text-muted">
+          إجمالي طلبات المعمل من البداية: {formatCount(counts.total, NOUNS.order)} ({ORDER_COUNT_MEANING.total})، منهم{" "}
+          {formatCount(counts.open, NOUNS.order)} مفتوح.
+        </p>
       </Card>
 
       <div>
@@ -243,7 +259,7 @@ export default async function SubscriptionPage() {
   );
 }
 
-function Usage({ label, used, max }: { label: string; used: number; max: number | null }) {
+function Usage({ label, used, max, hint }: { label: string; used: number; max: number | null; hint?: string }) {
   const pct = max ? Math.min(100, Math.round((used / max) * 100)) : 0;
   const full = max !== null && used >= max;
   return (
@@ -259,6 +275,7 @@ function Usage({ label, used, max }: { label: string; used: number; max: number 
           <div className={clsx("h-full rounded-full", full ? "bg-danger" : "bg-brand")} style={{ width: `${pct}%` }} />
         </div>
       ) : null}
+      {hint ? <p className="mt-2 text-[12px] leading-5 text-muted">{hint}</p> : null}
     </div>
   );
 }

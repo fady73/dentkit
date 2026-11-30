@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import clsx from "clsx";
 import { Card, CardTitle, OrderStatusBadge, buttonClass, tdClass, thClass, trClass } from "@/components/ui";
-import { awaitingConfirmationIds } from "@/lib/doctor-link";
 import { cookies } from "next/headers";
 import { PlanBanner } from "@/components/plan-banner";
 import { skipOnboarding } from "./actions";
@@ -25,6 +24,9 @@ import { createClient } from "@/lib/supabase/server";
 import { catalogNames, getCatalog } from "@/lib/queries";
 import { cairoToday, formatDateAr, formatRelativeDay } from "@/lib/domain/dates";
 import { isLate, type OrderStatus } from "@/lib/domain/status";
+import { NOUNS, formatCount, unitAr } from "@/lib/domain/arabic";
+import { ORDER_COUNT_MEANING } from "@/lib/domain/order-counts";
+import { countedOrders, getOrderCounts } from "@/lib/order-counts";
 import { LOWER_ORDER, UPPER_ORDER, formatTeeth } from "@/lib/domain/teeth";
 import { orderCode } from "@/lib/types";
 
@@ -75,16 +77,16 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const supabase = await createClient();
   const today = cairoToday();
   const isOwner = ctx.role === "owner";
-  const [{ data: open }, { data: arrivedRows }, orderCount, doctorCount, priceCount, firstDoctor, catalog] =
+  // نفس قاعدة العد في كل الصفحات: من غير الملغي ومن غير طلبات الدكاترة اللي لسه ما اتأكدتش
+  const [{ data: open }, { data: arrivedRows }, orderCount, doctorCount, priceCount, firstDoctor, catalog, counts] =
     await Promise.all([
-      supabase
-        .from("orders")
-        .select("id, number, procedure_code, teeth, due_date, status, doctor:doctors(name, clinic)")
+      countedOrders(
+        supabase.from("orders").select("id, number, procedure_code, teeth, due_date, status, doctor:doctors(name, clinic)"),
+      )
         .neq("status", "delivered")
-        .is("cancelled_at", null)
         .order("due_date")
         .limit(500),
-      supabase.from("orders").select("id, doctor_id").eq("received_on", today).is("cancelled_at", null).limit(500),
+      countedOrders(supabase.from("orders").select("id, doctor_id")).eq("received_on", today).limit(500),
       supabase.from("orders").select("id", { count: "exact", head: true }),
       supabase.from("doctors").select("id", { count: "exact", head: true }),
       isOwner
@@ -92,13 +94,11 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         : Promise.resolve({ count: 0 }),
       supabase.from("doctors").select("id").order("created_at").limit(1).maybeSingle(),
       getCatalog(),
+      getOrderCounts(),
     ]);
 
   const orders = (open ?? []) as unknown as OpenOrder[];
-  const awaiting = await awaitingConfirmationIds(supabase, orders.map((order) => order.id));
-  const late = orders.filter((o) =>
-    isLate({ dueDate: o.due_date, status: o.status, cancelled: false, today, awaitingLab: awaiting.has(o.id) }),
-  );
+  const late = orders.filter((o) => isLate({ dueDate: o.due_date, status: o.status, cancelled: false, today }));
   const dueToday = orders.filter((o) => o.due_date === today);
   const ready = orders.filter((o) => o.status === "ready");
   const inProgress = orders.filter((o) => o.status !== "ready");
@@ -179,7 +179,25 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const oldestLateDoctor = oldestLate ? doctorOf(oldestLate) : null;
   const oldestLateDays = oldestLate ? Math.max(1, daysBetween(oldestLate.due_date, today)) : 0;
   const todayReady = dueToday.filter((o) => o.status === "ready").length;
-  const readyDoctors = new Set(ready.map((o) => doctorOf(o)?.name).filter(Boolean)).size;
+  // أقدم طلب جاهز: من آخر مرة الطلب دخل حالة "جاهز" في سجل الحالات
+  let oldestReadyDays: number | null = null;
+  if (ready.length) {
+    const { data: readyEvents } = await supabase
+      .from("order_events")
+      .select("order_id, created_at")
+      .in("order_id", ready.map((o) => o.id))
+      .eq("to_status", "ready");
+    const readySince = new Map<string, string>();
+    for (const event of (readyEvents ?? []) as { order_id: string; created_at: string }[]) {
+      const current = readySince.get(event.order_id);
+      if (!current || event.created_at > current) readySince.set(event.order_id, event.created_at);
+    }
+    const oldest = [...readySince.values()].sort()[0];
+    if (oldest) {
+      const day = new Date(oldest).toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
+      oldestReadyDays = Math.max(0, daysBetween(day, today));
+    }
+  }
   const arrivedList = arrivedRows ?? [];
   const arrivedDoctors = new Set(arrivedList.map((row) => row.doctor_id)).size;
 
@@ -187,12 +205,12 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     {
       key: "late",
       label: "طلبات متأخرة",
-      hint: "تجاوزت الموعد المحدد",
+      hint: ORDER_COUNT_MEANING.late,
       value: late.length,
-      unit: "حالات",
+      unit: unitAr(late.length, NOUNS.order),
       chip: late.length ? "يحتاج تسليم فوري" : "ولا طلب متأخر",
       footerStart: oldestLateDoctor ? `أقدم طلب: ${oldestLateDoctor.name}` : "كله في ميعاده",
-      footerEnd: oldestLate ? `متأخر ${oldestLateDays} يوم` : "",
+      footerEnd: oldestLate ? `متأخر ${formatCount(oldestLateDays, NOUNS.day)}` : "",
       href: "/orders?status=late",
       icon: Clock,
       bar: "bg-danger",
@@ -204,12 +222,13 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       ? {
           key: "progress",
           label: "قيد التنفيذ",
-          hint: "مفتوحة ولسه ما جهزتش",
+          hint: ORDER_COUNT_MEANING.inProgress,
           value: inProgress.length,
-          unit: "حالات",
+          unit: unitAr(inProgress.length, NOUNS.order),
           chip: "شغل جاري",
-          footerStart: "كل الطلبات المفتوحة",
-          footerEnd: `${orders.length} طلب`,
+          // عشان الرقم ده والجدول تحت (اللي فيه الجاهز كمان) يبقوا مفهومين مع بعض
+          footerStart: `+ ${formatCount(ready.length, NOUNS.order)} جاهز`,
+          footerEnd: `= ${formatCount(orders.length, NOUNS.order)} مفتوح`,
           href: "/orders",
           icon: AlarmClock,
           bar: "bg-warn",
@@ -220,9 +239,9 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       : {
           key: "today",
           label: "تسليمه اليوم",
-          hint: "مواعيد تسليمها النهارده",
+          hint: ORDER_COUNT_MEANING.dueToday,
           value: dueToday.length,
-          unit: "حالات",
+          unit: unitAr(dueToday.length, NOUNS.order),
           chip: "مجدول اليوم",
           footerStart: "جاهز منها",
           footerEnd: `${todayReady} من ${dueToday.length}`,
@@ -236,12 +255,17 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     {
       key: "ready",
       label: "جاهز للتسليم",
-      hint: "جاهز للتغليف والتسليم",
+      hint: ORDER_COUNT_MEANING.ready,
       value: ready.length,
-      unit: "حالات",
+      unit: unitAr(ready.length, NOUNS.order),
       chip: "بانتظار الاستلام",
-      footerStart: "عدد الأطباء",
-      footerEnd: `${readyDoctors} دكتور`,
+      footerStart: ready.length ? "أقدم طلب جاهز" : "مفيش طلبات جاهزة",
+      footerEnd:
+        oldestReadyDays === null
+          ? ""
+          : oldestReadyDays === 0
+            ? "جهز النهارده"
+            : `مستني من ${formatCount(oldestReadyDays, NOUNS.day)}`,
       href: "/orders?status=ready",
       icon: CheckCircle2,
       bar: "bg-ok",
@@ -253,12 +277,12 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       ? {
           key: "total",
           label: "إجمالي الطلبات",
-          hint: "كل الطلبات من البداية",
-          value: orderCount.count ?? 0,
-          unit: "طلب",
+          hint: ORDER_COUNT_MEANING.total,
+          value: counts.total,
+          unit: unitAr(counts.total, NOUNS.order),
           chip: "كل الفترات",
-          footerStart: "عدد الأطباء",
-          footerEnd: `${doctorCount.count ?? 0} دكتور`,
+          footerStart: `${formatCount(counts.open, NOUNS.order)} مفتوح · ${formatCount(counts.delivered, NOUNS.order)} اتسلم`,
+          footerEnd: counts.cancelled ? `الملغي (${counts.cancelled}) مش محسوب` : "",
           href: "/orders",
           icon: Inbox,
           bar: "bg-brand",
@@ -269,12 +293,12 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       : {
           key: "arrived",
           label: "واصله اليوم",
-          hint: "طلبات اتسجلت النهارده",
+          hint: "طلبات اتسجلت النهارده (من غير الملغي)",
           value: arrivedList.length,
-          unit: "طلبات",
+          unit: unitAr(arrivedList.length, NOUNS.order),
           chip: "طلبات مستلمة",
           footerStart: "من عيادات",
-          footerEnd: `${arrivedDoctors} دكتور`,
+          footerEnd: formatCount(arrivedDoctors, NOUNS.doctor),
           href: `/orders?from=${today}&to=${today}`,
           icon: Inbox,
           bar: "bg-brand",
@@ -403,7 +427,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
               </div>
               <p className="mt-1 text-[13px] text-muted">
                 {period === "all"
-                  ? "كل الطلبات اللي لسه ما اتسلمتش، الأقرب ميعاداً الأول."
+                  ? "قيد التنفيذ + جاهز، من غير الملغي. الأقرب ميعاداً الأول."
                   : "المتأخر والجاهز ومواعيد تسليم اليوم حسب الأولوية."}
               </p>
             </div>
@@ -439,7 +463,6 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                   status: order.status,
                   cancelled: false,
                   today,
-                  awaitingLab: awaiting.has(order.id),
                 });
                 const isToday = order.due_date === today;
                 return (
@@ -510,7 +533,6 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                   status: order.status,
                   cancelled: false,
                   today,
-                  awaitingLab: awaiting.has(order.id),
                 });
                     const isToday = order.due_date === today;
                     return (
@@ -585,7 +607,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           {shown.length > 0 ? (
             <div className="border-t border-line bg-h-f9fafb px-5 py-3 text-[13px] text-muted">
               <span>
-                عرض {needsAction.length} من إجمالي {shown.length} طلب
+                عرض {needsAction.length} من إجمالي {formatCount(shown.length, NOUNS.order)}
               </span>
               {shown.length > needsAction.length ? (
                 <Link href="/orders" className="ms-3 font-medium text-brand hover:underline">
