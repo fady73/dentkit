@@ -119,7 +119,6 @@ export function ToothChart({ initial = [], value, editable = false, name = "teet
   const scrollerRef = useRef<HTMLDivElement>(null);
   const zoomRef = useRef(1);
   const ignoreClick = useRef(false);
-  const didMobileZoom = useRef(false);
   const applyZoomRef = useRef<(next: number) => void>(() => {});
   const layout = useMemo(() => chartLayout(), []);
   zoomRef.current = zoom;
@@ -130,11 +129,6 @@ export function ToothChart({ initial = [], value, editable = false, name = "teet
     const measure = () => {
       const width = frame.clientWidth;
       if (width > 0) setFitWidth(width);
-      if (!didMobileZoom.current && width > 0 && window.matchMedia("(max-width: 767px)").matches) {
-        didMobileZoom.current = true;
-        zoomRef.current = 1.75;
-        setZoom(1.75);
-      }
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -328,19 +322,19 @@ export function ToothChart({ initial = [], value, editable = false, name = "teet
             ))}
           </div>
         </div>
-        <div className="relative mx-auto flex w-full min-w-0 max-w-[640px] flex-col items-center overflow-hidden rounded-xl bg-gradient-to-b from-h-f9fbfb to-h-f1f5f5 p-4 shadow-inner">
+        <div className="relative mx-auto flex w-full min-w-0 max-w-[640px] flex-col items-center overflow-hidden rounded-xl bg-gradient-to-b from-h-f9fbfb to-h-f1f5f5 p-3 shadow-inner sm:p-4">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(#bec9c7_1px,transparent_1px)] [background-size:16px_16px] opacity-25" />
 
           {/* الاتجاهات: يمين المريض على شمال الشاشة */}
-          <div className="relative z-10 flex w-full min-w-0 flex-wrap items-center justify-between gap-2 px-2 text-[11px] font-semibold text-h-6e7978" dir="ltr">
-            <span className="flex items-center gap-1 rounded bg-h-f9f9ff/80 px-2.5 py-1 shadow-sm">
+          <div className="relative z-10 grid w-full min-w-0 grid-cols-2 items-center gap-1.5 px-0 text-[10px] font-semibold text-h-6e7978 sm:flex sm:flex-wrap sm:justify-between sm:gap-2 sm:px-2 sm:text-[11px]" dir="ltr">
+            <span className="flex min-w-0 items-center gap-1 rounded bg-h-f9f9ff/80 px-2 py-1 shadow-sm sm:px-2.5">
               <span className="size-1.5 rounded-full bg-h-6e7978" />
               يمين المريض (Right)
             </span>
-            <span className="rounded-full bg-h-e0e8ff px-3 py-1 text-sm font-bold text-h-005452 shadow-sm" dir="rtl">
+            <span className="order-first col-span-2 justify-self-center rounded-full bg-h-e0e8ff px-3 py-1 text-[13px] font-bold text-h-005452 shadow-sm sm:order-none sm:col-auto sm:text-sm" dir="rtl">
               الفك العلوي (Maxilla)
             </span>
-            <span className="flex items-center gap-1 rounded bg-h-f9f9ff/80 px-2.5 py-1 shadow-sm">
+            <span className="flex min-w-0 items-center justify-end gap-1 rounded bg-h-f9f9ff/80 px-2 py-1 text-right shadow-sm sm:px-2.5">
               يسار المريض (Left)
               <span className="size-1.5 rounded-full bg-h-6e7978" />
             </span>
@@ -380,7 +374,7 @@ export function ToothChart({ initial = [], value, editable = false, name = "teet
             </div>
             <div
               ref={scrollerRef}
-              className="max-h-[68vh] w-full min-w-0 max-w-full overflow-auto overscroll-contain rounded-lg [touch-action:pan-x_pan-y]"
+              className="max-h-[58vh] w-full min-w-0 max-w-full overflow-auto overscroll-contain rounded-lg border border-white/70 bg-white/35 [touch-action:pan-x_pan-y] sm:max-h-[68vh]"
             >
           <svg
             viewBox={`0 0 ${CHART_SIZE.width} ${CHART_SIZE.height}`}
