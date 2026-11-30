@@ -147,12 +147,12 @@ function orderFieldErrors(input: {
   files: File[];
 }): Record<string, string> {
   const errors: Record<string, string> = {};
-  if (!input.doctorId) errors.doctor_id = "اختر الدكتور.";
+  if (!input.doctorId) errors.doctor_id = "اختار الدكتور.";
   if (!input.patient.trim()) errors.patient_name = "اكتب اسم المريض.";
-  if (!input.procedure) errors.procedure_code = "اختر التركيبة.";
-  if (input.teeth.length === 0) errors.teeth = "اختر سنة من المجسم.";
-  if (!isValidIsoDate(input.dueDate)) errors.due_date = "أدخل تاريخ التسليم.";
-  if (!isShade(input.shade)) errors.shade = "اختر لون من القائمة.";
+  if (!input.procedure) errors.procedure_code = "اختار التركيبة.";
+  if (input.teeth.length === 0) errors.teeth = "اختار سنة من رسمة الأسنان.";
+  if (!isValidIsoDate(input.dueDate)) errors.due_date = "اكتب ميعاد التسليم.";
+  if (!isShade(input.shade)) errors.shade = "اختار لون من القائمة.";
   if (input.isOwner) {
     const parsed = parsePriceInput(input.price);
     if (!parsed.ok) errors.price = parsed.error;
@@ -447,7 +447,7 @@ export function OrderForm({
               </span>
             </div>
             <p className="mt-0.5 text-[13px] text-muted">
-              إدخال تفاصيل الحالة السريرية وتحديد موضع التركيبات على المجسم السني التفاعلي
+              اكتب تفاصيل الحالة وحدد مكان التركيبة على رسمة الأسنان
             </p>
           </div>
         </div>
@@ -489,13 +489,13 @@ export function OrderForm({
               <span className="size-2.5 rounded-full bg-brand" />
               بيانات الطلب الجديد
             </h2>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-h-98a2b3">FDI Specification</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-h-98a2b3">ترقيم FDI</span>
           </div>
 
           {/* الدكتور */}
           <div>
             <Label htmlFor="doctor_id" required aside={<NewDoctorModal compact onCreated={onDoctorCreated} />}>
-              الطبيب المعالج
+              الدكتور
             </Label>
             <div className="relative">
               <select
@@ -504,7 +504,7 @@ export function OrderForm({
                 onChange={(e) => setDoctorId(e.target.value)}
                 className={clsx(fieldClass, "cursor-pointer appearance-none pe-9")}
               >
-                <option value="">اختر الدكتور</option>
+                <option value="">اختار الدكتور</option>
                 {doctorOptions.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.name}
@@ -524,7 +524,7 @@ export function OrderForm({
             ) : (
               <p className="mt-1.5 flex items-center gap-1 text-[11px] text-muted">
                 <ShieldCheck size={13} className="text-h-98a2b3" />
-                عميل مسجل، ليس حساب دخول للنظام
+                دكتور متسجل عندك، مش حساب دخول على السيستم
               </p>
             )}
             <ErrorText>{errors.doctor_id}</ErrorText>
@@ -567,7 +567,7 @@ export function OrderForm({
                 onChange={(e) => setProcedure(e.target.value)}
                 className={clsx(fieldClass, "cursor-pointer appearance-none pe-9 font-medium")}
               >
-                <option value="">اختر التركيبة</option>
+                <option value="">اختار التركيبة</option>
                 {procedures.map((p) => (
                   <option key={p.code} value={p.code}>
                     {p.name}
@@ -650,7 +650,7 @@ export function OrderForm({
                 </span>
               }
             >
-              درجة اللون (Shade Guide - VITA)
+              درجة اللون (دليل الألوان VITA)
             </Label>
             <div className="flex items-stretch gap-3">
               <div className="flex w-24 shrink-0 flex-col items-center justify-center rounded-xl bg-gradient-to-b from-h-fbfcfe to-h-eceff6 p-3 text-center shadow-inner">
@@ -744,9 +744,9 @@ export function OrderForm({
                 <p className="mt-1 truncate text-[11px] text-muted">
                   {suggested != null && doctor
                     ? doctorPrice != null
-                      ? `سعر ${doctor.name} لهذا البند: ${formatEGP(doctorPrice)}`
-                      : `سعر المعمل الافتراضي لهذا البند: ${formatEGP(suggested)}`
-                    : "اختر الدكتور والتركيبة وهيظهر السعر."}
+                      ? `سعر ${doctor.name} للبند ده: ${formatEGP(doctorPrice)}`
+                      : `سعر المعمل الافتراضي للبند ده: ${formatEGP(suggested)}`
+                    : "اختار الدكتور والتركيبة وهيظهر السعر."}
                 </p>
                 {isManualPrice ? (
                   <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px]">
@@ -902,7 +902,7 @@ export function OrderForm({
                   <Smile size={20} />
                 </span>
                 <div>
-                  <h2 className="text-base font-semibold">مجسم الأسنان التشريحي (Odontogram)</h2>
+                  <h2 className="text-base font-semibold">رسمة الأسنان</h2>
                   <p className="text-[11px] text-muted">
                     نظام الترقيم الدولي FDI • انقر لتحديد أو إلغاء تحديد الأسنان المستهدفة
                   </p>
@@ -951,7 +951,7 @@ export function OrderForm({
                         <span className="font-medium text-muted">({formatCount(teeth.length, NOUNS.unit)})</span>
                       </>
                     ) : (
-                      "لم يتم تحديد أسنان بعد (انقر على السن المطلوب)"
+                      "لسه ما حددتش أسنان (دوس على السنة المطلوبة)"
                     )}
                   </p>
                   <p className="text-[11px] text-muted">
@@ -1016,7 +1016,7 @@ export function OrderForm({
           <span className={clsx("size-2 rounded-full", ready ? "animate-pulse bg-brand" : "bg-h-d0d5dd")} />
           {ready
             ? `جاهز للتسجيل: ${formatCount(teeth.length, NOUNS.unit)}${dueDays !== null && dueDays > 0 ? `، تسليم بعد ${formatCount(dueDays, NOUNS.day)}` : dueDays === 0 ? "، تسليم النهارده" : ""}`
-            : "أكمل الحقول المطلوبة (*) وحدد الأسنان على المجسم"}
+            : "كمّل الخانات المطلوبة (*) وحدد الأسنان على الرسمة"}
         </span>
         <div className="flex items-center gap-2">
           <Link href="/orders" className={buttonClass("secondary")}>

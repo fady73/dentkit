@@ -30,7 +30,7 @@ function caseErrors(input: {
   if (!isEgyptianMobile(input.doctorPhone)) errors.doctor_phone = "اكتب موبايل مصري صحيح.";
   if (!input.patient.trim()) errors.patient_name = "اكتب اسم المريض.";
   if (!input.procedure) errors.procedure_code = "اختار التركيبة.";
-  if (input.teeth.length === 0) errors.teeth = "اختار سنة من المجسم.";
+  if (input.teeth.length === 0) errors.teeth = "اختار سنة من رسمة الأسنان.";
   if (!isValidIsoDate(input.dueDate)) errors.due_date = "اختار تاريخ التسليم.";
   if (!isShade(input.shade)) errors.shade = "اختار اللون.";
   if (input.files.length > MAX_FILES) errors.files = "أقصى حاجة 10 ملفات.";

@@ -19,7 +19,7 @@ export async function addExpense(_prev: ActionState, formData: FormData): Promis
 
   const amount = parsePriceInput(text(formData, "amount"));
   if (!amount.ok || amount.value == null || amount.value <= 0) return fail("اكتب مبلغ أكبر من صفر.");
-  if (!isExpenseCategory(category)) return fail("اختر نوع المصروف.");
+  if (!isExpenseCategory(category)) return fail("اختار نوع المصروف.");
   if (!isValidIsoDate(spentOn)) return fail("اكتب تاريخ صحيح.");
 
   const supabase = await createClient();
@@ -47,7 +47,7 @@ export async function addRecurringExpense(_prev: ActionState, formData: FormData
 
   const amount = parsePriceInput(text(formData, "amount"));
   if (!amount.ok || amount.value == null || amount.value <= 0) return fail("اكتب مبلغ أكبر من صفر.");
-  if (!isExpenseCategory(category)) return fail("اختر نوع المصروف.");
+  if (!isExpenseCategory(category)) return fail("اختار نوع المصروف.");
   if (!Number.isInteger(day) || day < 1 || day > 28) return fail("اليوم لازم يكون من 1 لـ 28.");
 
   const supabase = await createClient();

@@ -546,7 +546,7 @@ async function DoctorOrders({
       {rows.length ? (
         <DoctorOrdersList rows={rowsWithPaid} names={names} showPrice={isOwner} today={today} />
       ) : (
-        <EmptyState title="لا طلبات لهذا الدكتور." action={{ href: `/orders/new?doctor=${doctorId}`, label: "طلب جديد" }} />
+        <EmptyState title="مفيش طلبات للدكتور ده." action={{ href: `/orders/new?doctor=${doctorId}`, label: "طلب جديد" }} />
       )}
     </Card>
   );

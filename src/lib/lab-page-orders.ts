@@ -236,7 +236,7 @@ export function failureMessage(reason: ConvertFailure, context: { limit?: number
     case "feature_off":
       return "صفحة المعمل مش ضمن باقتك الحالية، فالطلب ما نزلش أوردر. رقّي الباقة وبعدين حوّله.";
     case "doctor_failed":
-      return "ما قدرناش نضيف الدكتور أوتوماتيك. أضفه من صفحة الأطباء وبعدين اضغط «حوّله لطلب».";
+      return "ما قدرناش نضيف الدكتور أوتوماتيك. أضفه من صفحة الدكاترة وبعدين اضغط «حوّله لطلب».";
     case "teeth_missing":
       return "الطلب ده مفيهوش أسنان محددة. سجّله بإيدك من «طلب جديد» وبعدين اضغط «تجاهله».";
     case "busy":

@@ -178,7 +178,7 @@ export const DEFAULT_FORM: LabPageForm = { patient: true, teeth: true, shade: tr
 
 export const FORM_OPTION_LABELS: Record<keyof LabPageForm, { label: string; hint: string }> = {
   patient: { label: "اسم المريض وسنّه", hint: "اختياري للدكتور" },
-  teeth: { label: "خريطة الأسنان", hint: "إجباري: الدكتور لازم يحدد السنة من المجسم، ومينفعش تتخفى" },
+  teeth: { label: "خريطة الأسنان", hint: "إجباري: الدكتور لازم يحدد السنة من رسمة الأسنان، ومينفعش تتخفى" },
   shade: { label: "اللون", hint: "درجات VITA" },
   dueDate: { label: "ميعاد التسليم المطلوب", hint: "من النهارده لحد سنة" },
   photos: { label: "صور الحالة", hint: "بتتصغّر تلقائي قبل الرفع" },
@@ -590,7 +590,7 @@ export const REQUEST_LIMITS = {
   services: 10,
 } as const;
 
-export const TEETH_REQUIRED_MESSAGE = "لازم تختار السنة (أو الأسنان) من المجسم عشان المعمل يعرف الشغل على أنهي سنة.";
+export const TEETH_REQUIRED_MESSAGE = "لازم تختار السنة (أو الأسنان) من رسمة الأسنان عشان المعمل يعرف الشغل على أنهي سنة.";
 
 export type RequestInput = {
   doctorName: string;

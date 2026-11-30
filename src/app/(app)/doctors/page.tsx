@@ -14,7 +14,7 @@ import { seesMoney } from "@/lib/domain/status";
 import { listDoctorDirectory } from "@/lib/doctor-directory";
 import { NOUNS, formatCount } from "@/lib/domain/arabic";
 
-export const metadata = { title: "الأطباء | DentKit" };
+export const metadata = { title: "الدكاترة | DentKit" };
 
 // ألوان الأفاتار بتتوزع بالتبادل زي تصميم Stitch
 const AVATAR_TONES = [
@@ -78,7 +78,7 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Prom
       <PageHeader
         title={
           <span className="flex items-center gap-3">
-            الأطباء
+            الدكاترة
             <span className="rounded-full bg-h-e6f4f3 px-2.5 py-0.5 text-[13px] font-medium text-brand">
               {formatCount(all.length, NOUNS.doctor)}
             </span>
@@ -109,7 +109,7 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Prom
         {isOwner ? (
           <Card className="flex items-center justify-between p-5">
             <div className="flex flex-col gap-1">
-              <span className="text-[13px] text-muted">إجمالي المستحق على الأطباء</span>
+              <span className="text-[13px] text-muted">إجمالي المستحق على الدكاترة</span>
               <div className="flex items-baseline gap-2">
                 <span className="text-3xl font-semibold">{formatEGP(totalDue)}</span>
                 {totalCredit > 0 ? <span className="text-[13px] text-ok">وأرصدة لهم {formatEGP(totalCredit)}</span> : null}
@@ -123,7 +123,7 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Prom
 
         <Card className="flex items-center justify-between p-5">
           <div className="flex flex-col gap-1">
-            <span className="text-[13px] text-muted">الأطباء النشطون هذا الشهر</span>
+            <span className="text-[13px] text-muted">الدكاترة اللي اشتغلوا الشهر ده</span>
             <div className="flex items-baseline gap-2">
               <span className="text-3xl font-semibold">{activeDoctors}</span>
               <span className="text-[13px] text-muted">من أصل {all.length}</span>

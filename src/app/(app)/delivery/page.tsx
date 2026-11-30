@@ -213,8 +213,8 @@ async function DeliveryPageLegacy({ searchParams }: { searchParams: Promise<{ d?
               <div className="max-w-md">
                 <h4 className="mb-1 text-base font-semibold">تعليمات المندوب والاستلام</h4>
                 <p className="text-[13px] leading-relaxed text-h-446463">
-                  يُرجى التأكد من مطابقة الأعمال مع اسم العيادة وتوقيع الطبيب أو مساعد العيادة فور الاستلام، وإعادة الإذن
-                  الموقع للمعمل للأرشفة.
+                  اتأكد إن الشغل مطابق لاسم العيادة، وخلّي الدكتور أو مساعد العيادة يمضي أول ما يستلم، ورجّع الإذن
+                  المتمضي للمعمل عشان يتحفظ.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-12">
@@ -239,7 +239,7 @@ async function DeliveryPageLegacy({ searchParams }: { searchParams: Promise<{ d?
           <span className="mb-4 flex size-20 items-center justify-center rounded-full bg-h-e9edff text-h-6e7978">
             <PackageOpen size={40} />
           </span>
-          <h3 className="mb-2 text-xl font-bold">لا تسليمات في هذا اليوم</h3>
+          <h3 className="mb-2 text-xl font-bold">مفيش تسليمات في اليوم ده</h3>
           <p className="mb-6 max-w-sm text-h-446463">
             مفيش طلبات بحالة «جاهز» ميعاد تسليمها في {formatDateAr(date)}. تقدر تختار تاريخ تاني أو تراجع الطلبات اللي
             لسه قيد التصنيع.

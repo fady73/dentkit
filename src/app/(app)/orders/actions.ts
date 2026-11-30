@@ -152,12 +152,12 @@ export async function createOrder(_prev: OrderFormState, formData: FormData): Pr
   const kind = kindInput === "remake" || kindInput === "repair" ? kindInput : "normal";
 
   const fieldErrors: Record<string, string> = {};
-  if (!doctorId) fieldErrors.doctor_id = "اختر الدكتور.";
+  if (!doctorId) fieldErrors.doctor_id = "اختار الدكتور.";
   if (!patient) fieldErrors.patient_name = "اكتب اسم المريض.";
-  if (!procedureCode) fieldErrors.procedure_code = "اختر التركيبة.";
-  if (teeth.length === 0) fieldErrors.teeth = "اختر سنة من المجسم.";
-  if (!isValidIsoDate(dueDate)) fieldErrors.due_date = "أدخل تاريخ التسليم.";
-  if (!isShade(shadeInput)) fieldErrors.shade = "اختر لون من القائمة.";
+  if (!procedureCode) fieldErrors.procedure_code = "اختار التركيبة.";
+  if (teeth.length === 0) fieldErrors.teeth = "اختار سنة من رسمة الأسنان.";
+  if (!isValidIsoDate(dueDate)) fieldErrors.due_date = "اكتب ميعاد التسليم.";
+  if (!isShade(shadeInput)) fieldErrors.shade = "اختار لون من القائمة.";
 
   // السعر: صاحب المعمل يقدر يعدّله، الفني ما بيشوفوش
   let manualPrice: number | null = null;
@@ -174,8 +174,8 @@ export async function createOrder(_prev: OrderFormState, formData: FormData): Pr
     getDirectoryDoctor(supabase, doctorId),
     supabase.from("work_types").select("code, name, active:is_active").eq("code", procedureCode).maybeSingle(),
   ]);
-  if (!doctor) return { fieldErrors: { doctor_id: "اختر الدكتور." } };
-  if (!catalogItem || !catalogItem.active) return { fieldErrors: { procedure_code: "اختر التركيبة." } };
+  if (!doctor) return { fieldErrors: { doctor_id: "اختار الدكتور." } };
+  if (!catalogItem || !catalogItem.active) return { fieldErrors: { procedure_code: "اختار التركيبة." } };
 
   // السعر والكمية بيتحسبوا في قاعدة البيانات (triggers على orders). الفني ما بيشوفش السعر أصلاً.
   const id = randomUUID();
@@ -317,7 +317,7 @@ export async function changeStatus(_prev: ActionState, formData: FormData): Prom
   const to = text(formData, "to");
   const note = text(formData, "note");
 
-  if (!isOrderStatus(to)) return fail("اختر الحالة.");
+  if (!isOrderStatus(to)) return fail("اختار الحالة.");
 
   const { data: order } = await supabase
     .from("orders")
@@ -614,7 +614,7 @@ export async function updateTeeth(_prev: ActionState, formData: FormData): Promi
   const supabase = await createClient();
   const orderId = text(formData, "order_id");
   const teeth = normalizeTeeth(formData.getAll("teeth").map(String));
-  if (teeth.length === 0) return fail("اختر سنة من المجسم.");
+  if (teeth.length === 0) return fail("اختار سنة من رسمة الأسنان.");
 
   const { error } = await supabase
     .from("orders")
@@ -687,7 +687,7 @@ export async function addFiles(_prev: ActionState, formData: FormData): Promise<
   const ctx = await requireSession();
   const orderId = text(formData, "order_id");
   const files = pickFiles(formData);
-  if (!files.length) return fail("اختر ملف.");
+  if (!files.length) return fail("اختار ملف.");
 
   const { failed, notConnected, driveFull } = await uploadFiles({ labId: ctx.lab.id, orderId, files });
   revalidatePath(`/orders/${orderId}`);

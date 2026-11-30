@@ -121,7 +121,7 @@ export async function submitDoctorCase(_prev: CaseFormState, formData: FormData)
   if (!isEgyptianMobile(doctorPhone)) fieldErrors.doctor_phone = "اكتب موبايل مصري صحيح.";
   if (!patient) fieldErrors.patient_name = "اكتب اسم المريض.";
   if (!procedureCode) fieldErrors.procedure_code = "اختار التركيبة.";
-  if (teeth.length === 0) fieldErrors.teeth = "اختار سنة من المجسم.";
+  if (teeth.length === 0) fieldErrors.teeth = "اختار سنة من رسمة الأسنان.";
   if (!isValidIsoDate(dueDate)) fieldErrors.due_date = "اختار تاريخ التسليم.";
   if (!isShade(shade)) fieldErrors.shade = "اختار اللون.";
   const files = pickFiles(formData);

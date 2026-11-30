@@ -51,7 +51,7 @@ export async function submitDoctorOrder(_prev: DoctorOrderState, formData: FormD
   const fieldErrors: Record<string, string> = {};
   if (patient.length < 2) fieldErrors.patient_name = "اكتب اسم المريض.";
   if (!procedureCode) fieldErrors.procedure_code = "اختار نوع الشغل.";
-  if (!teeth.length) fieldErrors.teeth = "اختار سنة من المجسم.";
+  if (!teeth.length) fieldErrors.teeth = "اختار سنة من رسمة الأسنان.";
   if (!isValidIsoDate(dueDate)) fieldErrors.due_date = "اختار تاريخ التسليم.";
   if (!isShade(shade)) fieldErrors.shade = "اختار لون من القائمة.";
   if (files.length > MAX_FILES) fieldErrors.files = "أقصى حاجة 5 صور.";

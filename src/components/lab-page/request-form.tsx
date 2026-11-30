@@ -482,7 +482,7 @@ export function LabRequestForm({ page, siteKey, preview = false }: Props) {
               className={clsx("mt-0.5 block text-[13px]", errors.teeth ? "text-red-600" : "text-slate-500")}
               dir={values.teeth.length ? "ltr" : undefined}
             >
-              {values.teeth.length ? values.teeth.join(" · ") : "دوس على السنة (أو الأسنان) في المجسم"}
+              {values.teeth.length ? values.teeth.join(" · ") : "دوس على السنة (أو الأسنان) في الرسمة"}
             </span>
           </div>
           <div className="border-t border-slate-200 bg-white p-3">

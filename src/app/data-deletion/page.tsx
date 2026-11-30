@@ -29,7 +29,7 @@ export default function DataDeletionPage() {
       <LegalSection title="إيه اللي هيتحذف">
         <ul className="list-disc space-y-1 pr-5">
           <li>حساب المستخدم وبياناته الشخصية.</li>
-          <li>الأطباء والعيادات والطلبات والمرفقات والملاحظات المرتبطة بالحساب.</li>
+          <li>الدكاترة والعيادات والطلبات والمرفقات والملاحظات المرتبطة بالحساب.</li>
           <li>توكنات واتساب وسجل الرسائل.</li>
         </ul>
       </LegalSection>

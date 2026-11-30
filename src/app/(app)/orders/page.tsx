@@ -277,7 +277,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         {rows.length ? (
           <OrdersTable rows={rows} names={catalogNames(catalog)} showPrice={isOwner} today={today} />
         ) : (
-          <EmptyState title="لا طلبات في هذا العرض." action={{ href: "/orders/new", label: "طلب جديد" }} />
+          <EmptyState title="مفيش طلبات في العرض ده." action={{ href: "/orders/new", label: "طلب جديد" }} />
         )}
 
       {total > 0 ? (

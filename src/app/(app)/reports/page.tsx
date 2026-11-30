@@ -207,7 +207,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           </span>
           <div>
             <h1 className="text-2xl font-semibold">تقرير {monthLabel(month)}</h1>
-            <p className="text-[13px] text-muted">{ctx.lab.name} — الإيراد والمصروفات والمتأخرات وأكتر الأطباء تعاملاً</p>
+            <p className="text-[13px] text-muted">{ctx.lab.name} — الإيراد والمصروفات والمتأخرات وأكتر الدكاترة تعامل</p>
           </div>
         </div>
         <div className="no-print flex items-center gap-3">
@@ -248,7 +248,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           [
             ["overview", "الملخص"],
             ["expenses", "المصروفات"],
-            ["doctors", "الأطباء"],
+            ["doctors", "الدكاترة"],
             ["work", "التركيبات"],
           ] as const
         ).map(([key, label]) => (
@@ -304,7 +304,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       {view === "doctors" ? (
       <Card className="overflow-hidden border-transparent">
         <div className="bg-h-f1f3ff/60 px-6 py-4">
-          <h2 className="text-lg font-semibold">الأطباء حسب الإيراد</h2>
+          <h2 className="text-lg font-semibold">الدكاترة حسب الإيراد</h2>
           <p className="text-[13px] text-muted">المتأخرات هنا هي الباقي على كل دكتور من حساب {monthLabel(month)}</p>
         </div>
         {doctorRows.length ? (

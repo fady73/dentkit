@@ -88,11 +88,11 @@ export default async function ReceivablesPage({ searchParams }: { searchParams: 
   };
 
   const kpis = [
-    { label: "إجمالي المستحق على الأطباء", value: formatEGP(totalDue), hint: `${formatCount(unpaidRows.length, NOUNS.doctor)} عليهم باقي`, icon: Wallet, tone: "text-ink" },
+    { label: "إجمالي المستحق على الدكاترة", value: formatEGP(totalDue), hint: `${formatCount(unpaidRows.length, NOUNS.doctor)} عليهم باقي`, icon: Wallet, tone: "text-ink" },
     ...(creditRows.length
       ? [
           {
-            label: "أرصدة الأطباء عندنا",
+            label: "أرصدة الدكاترة عندنا",
             value: formatEGP(totalCredit),
             hint: `${formatCount(creditRows.length, NOUNS.doctor)} دفعوا زيادة (بتتخصم من فواتيرهم الجاية)`,
             icon: BadgeCheck,
@@ -126,7 +126,7 @@ export default async function ReceivablesPage({ searchParams }: { searchParams: 
           <CircleDollarSign size={24} />
         </span>
         <div>
-          <h1 className="text-2xl font-semibold">المستحقات على الأطباء</h1>
+          <h1 className="text-2xl font-semibold">المستحقات على الدكاترة</h1>
           <p className="text-[13px] text-muted">مين عليه كام، ومين متأخر، ومين لسه ما دفعش، من أول ما اشتغلت</p>
         </div>
       </div>

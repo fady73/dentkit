@@ -29,7 +29,7 @@ const GROUPS = [
       { href: "/today", label: "نظرة عامة", icon: LayoutDashboard, ownerOnly: false, techHidden: true },
       { href: "/orders", label: "الطلبات", icon: ClipboardList, ownerOnly: false },
       { href: "/orders/new", label: "طلب جديد", icon: PlusCircle, ownerOnly: false },
-      { href: "/doctors", label: "الأطباء", icon: Stethoscope, ownerOnly: false },
+      { href: "/doctors", label: "الدكاترة", icon: Stethoscope, ownerOnly: false },
     ],
   },
   {

@@ -24,7 +24,7 @@ export async function recordOrderPayment(_prev: ActionState, formData: FormData)
   if (!amountParsed.ok || amountParsed.value == null || amountParsed.value <= 0) {
     return fail("اكتب مبلغ أكبر من صفر.");
   }
-  if (!isPaymentMethod(method)) return fail("اختر طريقة الدفع.");
+  if (!isPaymentMethod(method)) return fail("اختار طريقة الدفع.");
 
   const { data: order } = await supabase
     .from("orders")

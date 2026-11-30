@@ -149,7 +149,7 @@ export function OrderFileUpload({ orderId }: { orderId: string }) {
             <CloudUpload size={22} />
           </span>
           <span className="min-w-0">
-            <span className="block font-semibold">اختر ملف للرفع</span>
+            <span className="block font-semibold">اختار ملف للرفع</span>
             <span className="mt-0.5 block truncate text-[13px] leading-5 text-muted" dir={names.length ? "ltr" : undefined}>
               {names.length
                 ? names.join("، ")

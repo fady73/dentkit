@@ -435,13 +435,13 @@ export function ToothChart({ initial = [], value, editable = false, name = "teet
           <div className="relative z-10 grid w-full min-w-0 grid-cols-2 items-center gap-1.5 px-0 text-[10px] font-semibold text-h-6e7978 sm:flex sm:flex-wrap sm:justify-between sm:gap-2 sm:px-2 sm:text-[11px]" dir="ltr">
             <span className="flex min-w-0 items-center gap-1 rounded bg-h-f9f9ff/80 px-2 py-1 shadow-sm sm:px-2.5">
               <span className="size-1.5 rounded-full bg-h-6e7978" />
-              يمين المريض (Right)
+              يمين المريض
             </span>
             <span className="order-first col-span-2 justify-self-center rounded-full bg-h-e0e8ff px-3 py-1 text-[13px] font-bold text-h-005452 shadow-sm sm:order-none sm:col-auto sm:text-sm" dir="rtl">
-              الفك العلوي (Maxilla)
+              الفك العلوي
             </span>
             <span className="flex min-w-0 items-center justify-end gap-1 rounded bg-h-f9f9ff/80 px-2 py-1 text-right shadow-sm sm:px-2.5">
-              يسار المريض (Left)
+              شمال المريض
               <span className="size-1.5 rounded-full bg-h-6e7978" />
             </span>
           </div>
@@ -473,7 +473,7 @@ export function ToothChart({ initial = [], value, editable = false, name = "teet
                 </button>
                 <button
                   type="button"
-                  aria-label="رجّع المجسم كله"
+                  aria-label="رجّع الرسمة كلها"
                   disabled={view.s <= MIN_ZOOM}
                   onClick={() => commitView(RESET_VIEW)}
                   className="flex h-10 items-center gap-1 rounded-md px-2 text-[12px] font-semibold text-brand disabled:text-muted disabled:opacity-60"
@@ -513,7 +513,7 @@ export function ToothChart({ initial = [], value, editable = false, name = "teet
                 : { width: "100%", height: "auto", direction: "ltr" }
             }
             role="group"
-            aria-label="مجسم الأسنان"
+            aria-label="رسمة الأسنان"
             className="block max-w-none select-none overflow-hidden"
           >
             <defs>
@@ -552,7 +552,7 @@ export function ToothChart({ initial = [], value, editable = false, name = "teet
               textAnchor="middle"
               dominantBaseline="middle"
             >
-              OCCLUSAL PLANE
+              مستوى الإطباق
             </text>
 
             {connectors.map(({ fdi, a, b, middle }) => (
@@ -675,7 +675,7 @@ export function ToothChart({ initial = [], value, editable = false, name = "teet
           </div>
 
           <span className="relative z-10 mt-2 rounded-full bg-h-e0e8ff px-3 py-0.5 text-sm font-bold text-h-446463 shadow-sm">
-            الفك السفلي (Mandible)
+            الفك السفلي
           </span>
         </div>
 

@@ -3,7 +3,7 @@ import clsx from "clsx";
 import { FileText, Users } from "lucide-react";
 
 const TABS = [
-  { key: "receivables", href: "/receivables", label: "المستحقات على الأطباء", icon: Users },
+  { key: "receivables", href: "/receivables", label: "المستحقات على الدكاترة", icon: Users },
   { key: "monthly", href: "/accounts", label: "فواتير الشهر", icon: FileText },
 ] as const;
 

@@ -34,7 +34,7 @@ export async function recordPayment(_prev: ActionState, formData: FormData): Pro
   if (!amountParsed.ok || amountParsed.value == null || amountParsed.value <= 0) {
     return fail("اكتب مبلغ أكبر من صفر.");
   }
-  if (!isPaymentMethod(method)) return fail("اختر طريقة الدفع.");
+  if (!isPaymentMethod(method)) return fail("اختار طريقة الدفع.");
   if (!isValidIsoDate(paidOn)) return fail("اكتب تاريخ صحيح.");
   if (!isValidMonthKey(month)) return fail("الشهر مش صحيح.");
 
@@ -209,7 +209,7 @@ export async function refundDoctorCredit(_prev: ActionState, formData: FormData)
   if (!amountParsed.ok || amountParsed.value == null || amountParsed.value <= 0) {
     return fail("اكتب مبلغ أكبر من صفر.");
   }
-  if (!isPaymentMethod(method)) return fail("اختر طريقة الرد.");
+  if (!isPaymentMethod(method)) return fail("اختار طريقة الرد.");
   let paidOn: string | null = null;
   if (paidOnRaw) {
     const checked = validatePaidOn(paidOnRaw, cairoToday());
