@@ -48,3 +48,30 @@ describe("billing", () => {
     expect(paymentExceedsRemaining(1, 0)).toBe(true);
   });
 });
+
+describe("عرض السعر الفاضي", () => {
+  it("صفر أو فاضي = مفيش سعر، مش 0 ج.م", async () => {
+    const { NO_PRICE_LABEL, priceLabel } = await import("./billing");
+    expect(priceLabel(0)).toBe(NO_PRICE_LABEL);
+    expect(priceLabel(null)).toBe(NO_PRICE_LABEL);
+    expect(priceLabel(undefined)).toBe(NO_PRICE_LABEL);
+    expect(priceLabel("")).toBe(NO_PRICE_LABEL);
+    expect(priceLabel("0")).toBe(NO_PRICE_LABEL);
+    expect(priceLabel(-5)).toBe(NO_PRICE_LABEL);
+    expect(priceLabel(Number.NaN)).toBe(NO_PRICE_LABEL);
+    expect(NO_PRICE_LABEL).toBe("مفيش سعر");
+  });
+
+  it("أي سعر موجب بيتعرض بالجنيه", async () => {
+    const { formatEGP, priceLabel } = await import("./billing");
+    expect(priceLabel(1500)).toBe(formatEGP(1500));
+    expect(priceLabel("250.5")).toBe(formatEGP(250.5));
+  });
+
+  it("effectivePrice: السعر الصفر بيرجع null عشان الفورم يطلب سعر يدوي", async () => {
+    const { effectivePrice } = await import("./billing");
+    expect(effectivePrice(0)).toBeNull();
+    expect(effectivePrice(undefined)).toBeNull();
+    expect(effectivePrice(800)).toBe(800);
+  });
+});

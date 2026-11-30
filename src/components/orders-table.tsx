@@ -1,7 +1,7 @@
 import Link from "next/link";
 import clsx from "clsx";
 import { OrderStatusBadge, Pill, tdClass, thClass } from "@/components/ui";
-import { formatEGP } from "@/lib/domain/billing";
+import { formatEGP, priceLabel } from "@/lib/domain/billing";
 import { formatDateTimeAr } from "@/lib/domain/dates";
 import { deliveryLabel } from "@/lib/domain/delivery";
 import { isLate, type OrderStatus } from "@/lib/domain/status";
@@ -107,7 +107,7 @@ export function OrdersTable({
               </span>
               {showPrice ? (
                 <span className="flex items-center gap-2">
-                  <span className="font-medium text-ink">{formatEGP(Number(row.price ?? 0))}</span>
+                  <span className="font-medium text-ink">{priceLabel(row.price)}</span>
                   <PaymentBadge price={Number(row.price ?? 0)} paid={row.paid ?? 0} cancelled={cancelled} />
                 </span>
               ) : null}
@@ -170,7 +170,7 @@ export function OrdersTable({
                 {row.from_lab_page ? <LabPageBadge /> : null}
               </span>
                 </td>
-                {showPrice ? <td className={tdClass}>{formatEGP(Number(row.price ?? 0))}</td> : null}
+                {showPrice ? <td className={tdClass}>{priceLabel(row.price)}</td> : null}
                 {showPrice ? (
                   <td className={tdClass}>
                     <PaymentBadge price={Number(row.price ?? 0)} paid={row.paid ?? 0} cancelled={cancelled} />

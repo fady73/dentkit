@@ -32,6 +32,7 @@ import {
   labAccessToken,
   uploadDriveFile,
 } from "@/lib/drive";
+import { effectivePrice } from "@/lib/domain/billing";
 
 export type OrderFormState = {
   fieldErrors?: Record<string, string>;
@@ -170,12 +171,31 @@ export async function createOrder(_prev: OrderFormState, formData: FormData): Pr
 
   if (Object.keys(fieldErrors).length) return { fieldErrors };
 
-  const [doctor, { data: catalogItem }] = await Promise.all([
+  const [doctor, { data: catalogItem }, { data: doctorPriceRow }] = await Promise.all([
     getDirectoryDoctor(supabase, doctorId),
-    supabase.from("work_types").select("code, name, active:is_active").eq("code", procedureCode).maybeSingle(),
+    supabase
+      .from("work_types")
+      .select("code, name, active:is_active, work_type_pricing(default_price)")
+      .eq("code", procedureCode)
+      .maybeSingle(),
+    seesMoney(ctx.role)
+      ? supabase.from("doctor_prices").select("price").eq("doctor_id", doctorId).eq("code", procedureCode).maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
   if (!doctor) return { fieldErrors: { doctor_id: "اختار الدكتور." } };
   if (!catalogItem || !catalogItem.active) return { fieldErrors: { procedure_code: "اختار التركيبة." } };
+
+  // نوع الشغل ملوش سعر (صفر) لا للدكتور ده ولا افتراضي: صاحب المعمل لازم يكتب السعر بإيده
+  if (seesMoney(ctx.role) && effectivePrice(manualPrice) === null) {
+    const pricing = catalogItem.work_type_pricing as { default_price?: unknown } | { default_price?: unknown }[] | null;
+    const defaultPrice = Array.isArray(pricing) ? pricing[0]?.default_price : pricing?.default_price;
+    const resolved =
+      effectivePrice((doctorPriceRow as { price?: unknown } | null)?.price as number | null) ??
+      effectivePrice(defaultPrice as number | null);
+    if (resolved === null) {
+      return { fieldErrors: { price: "مفيش سعر للنوع ده. اكتب السعر، أو حدده في قايمة الأسعار من الإعدادات." } };
+    }
+  }
 
   // السعر والكمية بيتحسبوا في قاعدة البيانات (triggers على orders). الفني ما بيشوفش السعر أصلاً.
   const id = randomUUID();

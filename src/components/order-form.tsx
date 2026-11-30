@@ -25,7 +25,7 @@ import { DateField } from "@/components/date-field";
 import { NewDoctorModal, type CreatedDoctor } from "@/components/new-doctor-modal";
 import { ToothChart } from "@/components/tooth-chart";
 import { Card, buttonClass } from "@/components/ui";
-import { formatEGP } from "@/lib/domain/billing";
+import { effectivePrice, formatEGP } from "@/lib/domain/billing";
 import { SHADES, SHADE_INFO, isShade } from "@/lib/domain/catalog";
 import { isValidIsoDate } from "@/lib/domain/dates";
 import { orderQuantity, parsePriceInput, round2, type UnitType } from "@/lib/domain/pricing";
@@ -207,9 +207,11 @@ export function OrderForm({
     setDoctorId(created.id);
   }
 
-  const doctorPrice = doctorId && procedure ? doctorPrices[doctorId]?.[procedure] : undefined;
-  const defaultPrice = procedure ? defaultPrices[procedure] : undefined;
+  // سعر صفر = مفيش سعر متحدد: الخانة بتفضل فاضية والسعر لازم يتكتب يدوي
+  const doctorPrice = doctorId && procedure ? (effectivePrice(doctorPrices[doctorId]?.[procedure]) ?? undefined) : undefined;
+  const defaultPrice = procedure ? (effectivePrice(defaultPrices[procedure]) ?? undefined) : undefined;
   const suggested = doctorPrice ?? defaultPrice;
+  const missingPrice = Boolean(procedure) && suggested == null;
 
   // الكمية × سعر الوحدة. نفس منطق قاعدة البيانات (order_quantity في migration 028).
   const selectedProcedure = procedures.find((p) => p.code === procedure);
@@ -717,6 +719,7 @@ export function OrderForm({
                     name="price"
                     inputMode="decimal"
                     value={priceValue}
+                    placeholder={missingPrice ? "اكتب السعر" : undefined}
                     onChange={(e) => {
                       setPriceEdited(true);
                       setPriceText(e.target.value);
@@ -739,6 +742,15 @@ export function OrderForm({
                     {selectedProcedure.include_pontics && pontics.length ? (
                       <span className="text-muted"> (شامل {pontics.length} سن بديل)</span>
                     ) : null}
+                  </p>
+                ) : null}
+                {missingPrice && !priceEdited ? (
+                  <p className="mt-1.5 rounded-lg bg-h-fffaeb px-2.5 py-1.5 text-[12px] leading-5 text-warn">
+                    مفيش سعر للنوع ده، اكتبه بإيدك.{" "}
+                    <a href="/settings?tab=work" target="_blank" rel="noreferrer" className="font-semibold underline">
+                      حدد سعر للنوع ده في قايمة الأسعار
+                    </a>{" "}
+                    عشان يتحسب لوحده بعد كده.
                   </p>
                 ) : null}
                 <p className="mt-1 truncate text-[11px] text-muted">

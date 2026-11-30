@@ -34,7 +34,7 @@ import { getMonthLedger, EMPTY_MONTH } from "@/lib/accounts";
 import { loadOrderAllocations } from "@/lib/order-payments";
 import { OrderPayButton } from "@/components/order-invoice-dialog";
 import { PaymentBadge } from "@/components/orders-table";
-import { formatEGP } from "@/lib/domain/billing";
+import { formatEGP, priceLabel } from "@/lib/domain/billing";
 import {
   cairoToday,
   formatDateAr,
@@ -549,7 +549,7 @@ export default async function OrderPage({
                 ) : (
                   <Tile label="ميعاد التسليم المتوقع" value={formatDateAr(order.due_date)} plain danger={late} />
                 )}
-                {isOwner ? <Tile label="السعر" value={formatEGP(Number(order.price))} accent /> : null}
+                {isOwner ? <Tile label="السعر" value={priceLabel(order.price)} accent /> : null}
               </div>
               {isOwner && !cancelled ? (
                 <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-lg bg-h-f8f9fc p-4">

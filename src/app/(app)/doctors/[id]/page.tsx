@@ -37,7 +37,7 @@ import { catalogNames, getCatalog, getWorkTypes } from "@/lib/queries";
 import { loadOrderAllocations } from "@/lib/order-payments";
 import { totalOf } from "@/lib/domain/pricing";
 import { formatBalance } from "@/lib/domain/balance";
-import { formatEGP, remaining, sum } from "@/lib/domain/billing";
+import { effectivePrice, formatEGP, priceLabel, remaining, sum } from "@/lib/domain/billing";
 import { cairoToday, formatDateAr, formatDateTimeAr, monthBounds, monthKeyOf, monthLabel } from "@/lib/domain/dates";
 import { formatPhone, whatsAppLink } from "@/lib/domain/phone";
 import { updateDoctor, savePrices } from "../actions";
@@ -563,8 +563,14 @@ async function DoctorPrices({ doctorId }: { doctorId: string }) {
   return (
     <Card className="overflow-hidden border-transparent">
       <div className="bg-h-f1f3ff/60 px-6 py-4">
-        <h2 className="text-lg font-semibold">قائمة أسعار الدكتور</h2>
-        <p className="text-[13px] text-muted">السعر الفاضي بيتحسب بسعر المعمل الافتراضي</p>
+        <h2 className="text-lg font-semibold">أسعار الدكتور</h2>
+        <p className="mt-1 text-[13px] leading-6 text-muted">
+          <span className="font-semibold text-ink">سعر المعمل الافتراضي</span>: السعر اللي بيتطبق على كل الدكاترة، وبتغيّره من
+          الإعدادات ← أنواع الشغل.
+          <br />
+          <span className="font-semibold text-ink">سعر خاص للدكتور ده</span>: اختياري. لو كتبته بيتطبق على الدكتور ده بس بدل
+          الافتراضي، ولو سبته فاضي بيتطبق الافتراضي.
+        </p>
       </div>
       <SubmitForm action={savePrices} submitLabel="حفظ الأسعار" className="pb-6 [&>div:last-child]:px-6">
         <input type="hidden" name="doctor_id" value={doctorId} />
@@ -573,8 +579,9 @@ async function DoctorPrices({ doctorId }: { doctorId: string }) {
             <thead>
               <tr>
                 <th className={thClass}>التركيبة</th>
-                <th className={thClass}>سعر هذا الدكتور</th>
                 <th className={thClass}>سعر المعمل الافتراضي</th>
+                <th className={thClass}>سعر خاص للدكتور ده (اختياري)</th>
+                <th className={thClass}>اللي هيتطبق</th>
               </tr>
             </thead>
             <tbody>
@@ -591,17 +598,24 @@ async function DoctorPrices({ doctorId }: { doctorId: string }) {
                         </span>
                       ) : null}
                     </td>
+                    <td className={`${tdClass} text-muted`}>{priceLabel(item.default_price)}</td>
                     <td className={tdClass}>
                       <input
                         name={`price_${item.code}`}
                         defaultValue={custom ?? ""}
                         inputMode="decimal"
-                        placeholder="افتراضي"
+                        placeholder="فاضي = الافتراضي"
+                        aria-label={`سعر خاص لـ ${item.name}`}
                         className={`${inputClass} w-40`}
                         dir="ltr"
                       />
                     </td>
-                    <td className={`${tdClass} text-muted`}>{formatEGP(item.default_price)}</td>
+                    <td className={clsx(tdClass, effectivePrice(custom ?? item.default_price) === null ? "text-warn" : "font-medium")}>
+                      {priceLabel(custom ?? item.default_price)}
+                      <span className="block text-[11px] font-normal text-muted">
+                        {custom != null ? "سعر خاص" : "الافتراضي"}
+                      </span>
+                    </td>
                   </tr>
                 );
               })}

@@ -7,6 +7,22 @@ export function formatEGP(amount: number): string {
   return `${numberFormat.format(amount)} ج.م`;
 }
 
+/** السعر اللي بيتعرض لما نوع الشغل ملوش سعر (0 أو فاضي) بدل "0 ج.م" */
+export const NO_PRICE_LABEL = "مفيش سعر";
+
+/** السعر صفر أو فاضي = مفيش سعر متحدد. أي رقم موجب هو السعر. */
+export function effectivePrice(value: number | string | null | undefined): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const amount = Number(value);
+  return Number.isFinite(amount) && amount > 0 ? amount : null;
+}
+
+/** عرض السعر: "1,500 ج.م" أو "مفيش سعر" لو صفر/فاضي */
+export function priceLabel(value: number | string | null | undefined): string {
+  const amount = effectivePrice(value);
+  return amount === null ? NO_PRICE_LABEL : formatEGP(amount);
+}
+
 export function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }
