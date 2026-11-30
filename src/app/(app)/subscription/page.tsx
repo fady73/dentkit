@@ -1,0 +1,264 @@
+import { CalendarCheck, CalendarClock, Check, CreditCard, Crown, Hourglass, MessageCircle, RefreshCw } from "lucide-react";
+import clsx from "clsx";
+import { Banner, Card, Pill, buttonClass } from "@/components/ui";
+import { ConfirmDelete } from "@/components/confirm-delete";
+import { requireOwner } from "@/lib/session";
+import { createClient } from "@/lib/supabase/server";
+import { activeUsersCount, accessFrom, ordersThisCycle } from "@/lib/plan-access";
+import { OPEN_TO_ALL, PLANS, getLimit, normalizePlanKey, planHighlights, planName, type PlanKey } from "@/lib/plans";
+import { cairoToday, formatDateAr } from "@/lib/domain/dates";
+import { renewLink as buildRenewLink, upgradeLink } from "@/lib/plan-upgrade";
+import { cancelRenewal, resumeRenewal } from "./actions";
+
+export const metadata = { title: "الاشتراك | DentKit" };
+
+type LabPlanRow = {
+  plan?: string;
+  plan_expires_at?: string | null;
+  plan_started_at?: string | null;
+  plan_cancel_requested_at?: string | null;
+};
+
+export default async function SubscriptionPage() {
+  const ctx = await requireOwner();
+  const supabase = await createClient();
+  const today = cairoToday();
+
+  // لو migration 018 لسه ما اتنفذتش بنقرا الأساسي بس
+  let { data, error } = await supabase
+    .from("labs")
+    .select("plan, plan_expires_at, plan_started_at, plan_cancel_requested_at")
+    .eq("id", ctx.lab.id)
+    .maybeSingle();
+  if (error) {
+    ({ data } = await supabase.from("labs").select("plan, plan_expires_at").eq("id", ctx.lab.id).maybeSingle());
+  }
+  const row = (data ?? {}) as LabPlanRow;
+
+  const bookedPlan: PlanKey = normalizePlanKey(row.plan) ?? "trial";
+  const access = accessFrom(row.plan, row.plan_expires_at, today);
+  const isPaid = bookedPlan !== "trial";
+  const expired = access.expired;
+  const cancelRequested = Boolean(row.plan_cancel_requested_at);
+  const expiresAt = row.plan_expires_at ?? null;
+  const expiringSoon = isPaid && !expired && access.daysLeft !== null && access.daysLeft <= 7;
+
+  const [cycleInfo, usersUsed] = await Promise.all([ordersThisCycle(supabase), activeUsersCount(supabase)]);
+  const ordersUsed = cycleInfo.used;
+  const ordersLimit = getLimit(access, "orders_per_month");
+  const usersLimit = getLimit(access, "users");
+
+  const renewLink = buildRenewLink({ labName: ctx.lab.name, current: bookedPlan });
+
+  const status = !isPaid
+    ? { label: "تجربة", tone: "gray" as const }
+    : expired
+      ? { label: "منتهي", tone: "red" as const }
+      : cancelRequested
+        ? { label: "التجديد ملغي", tone: "amber" as const }
+        : { label: "شغّال", tone: "green" as const };
+
+  // التجربة فترتها 30 يوم بتتجدد تلقائياً والعداد بيبدأ من الصفر
+  const freeStart = cycleInfo.start;
+  const freeEnd = cycleInfo.end;
+  const freeDaysLeft = cycleInfo.daysLeft;
+
+  const renewalText = !isPaid
+    ? "باقة التجربة بتتجدد تلقائياً كل 30 يوم من تاريخ تسجيلك، وعدّاد الطلبات بيبدأ من الصفر."
+    : expired
+      ? "الاشتراك انتهى. كلّمنا ونجدده لك."
+      : cancelRequested
+        ? expiresAt
+          ? `طلبت إلغاء التجديد. الاشتراك هيكمل لحد ${formatDateAr(expiresAt)} وبعدها هترجع لباقة التجربة.`
+          : "استلمنا طلب الإلغاء وهنوقف الاشتراك ونتواصل معاك."
+        : "التجديد بيتم من خلالنا: كلّمنا قبل ما الاشتراك ينتهي وبنمدده لك. ومفيش خصم تلقائي.";
+
+  const remainingText = !isPaid
+    ? `${freeDaysLeft} يوم`
+    : isPaid && !expired && access.daysLeft !== null
+      ? access.daysLeft === 0
+        ? "ينتهي النهارده"
+        : `${access.daysLeft} يوم`
+      : "—";
+
+  const stats = [
+    {
+      icon: CalendarCheck,
+      label: "بداية الاشتراك",
+      value: !isPaid ? formatDateAr(freeStart) : row.plan_started_at ? formatDateAr(row.plan_started_at) : "—",
+    },
+    {
+      icon: CalendarClock,
+      label: "نهاية الاشتراك",
+      value: !isPaid
+        ? formatDateAr(freeEnd)
+        : expiresAt
+          ? formatDateAr(expiresAt)
+          : "من غير تاريخ انتهاء",
+    },
+    { icon: Hourglass, label: "المتبقي", value: remainingText },
+  ];
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex items-center gap-3">
+        <span className="flex size-11 items-center justify-center rounded-lg bg-h-e9edff text-brand">
+          <CreditCard size={24} />
+        </span>
+        <div>
+          <h1 className="text-2xl font-semibold">الاشتراك</h1>
+          <p className="text-[13px] text-muted">باقتك الحالية، مواعيد الاشتراك، والتجديد</p>
+        </div>
+      </div>
+
+      {expired ? (
+        <Banner tone="warn">
+          اشتراكك في باقة {planName(bookedPlan)} انتهى
+          {expiresAt ? ` يوم ${formatDateAr(expiresAt)}` : ""}. المعمل دلوقتي على باقة التجربة.
+        </Banner>
+      ) : null}
+      {expiringSoon && !cancelRequested ? (
+        <Banner tone="warn">
+          اشتراكك هينتهي {access.daysLeft === 0 ? "النهارده" : `بعد ${access.daysLeft} يوم`}. كلّمنا قبل كده عشان ما يرجعش لباقة التجربة.
+        </Banner>
+      ) : null}
+
+      <Card className="overflow-hidden border-transparent">
+        <div className="flex flex-wrap items-center justify-between gap-4 bg-h-f1f3ff/70 px-6 py-5">
+          <div className="flex items-center gap-3">
+            <span className="flex size-12 items-center justify-center rounded-xl bg-brand text-white">
+              <Crown size={24} />
+            </span>
+            <div>
+              <p className="text-[13px] text-muted">باقتك الحالية</p>
+              <h2 className="text-2xl font-semibold">{planName(bookedPlan)}</h2>
+            </div>
+          </div>
+          <Pill tone={status.tone}>{status.label}</Pill>
+        </div>
+
+        <div className="grid gap-px bg-line sm:grid-cols-3">
+          {stats.map((item) => (
+            <div key={item.label} className="flex items-center gap-3 bg-h-ffffff px-6 py-5">
+              <item.icon size={22} className="shrink-0 text-brand" />
+              <div>
+                <p className="text-[13px] text-muted">{item.label}</p>
+                <p className="mt-0.5 text-lg font-semibold">{item.value}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex flex-col gap-4 border-t border-line px-6 py-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-start gap-3">
+            <RefreshCw size={18} className="mt-1 shrink-0 text-brand" />
+            <p className="max-w-2xl leading-7">
+              <span className="text-[13px] text-muted">التجديد: </span>
+              {renewalText}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <a href={renewLink} target="_blank" rel="noreferrer" className={buttonClass("primary")}>
+              <MessageCircle size={18} />
+              {isPaid ? "جدّد الاشتراك" : "كلّمنا"}
+            </a>
+            {isPaid && !expired && !cancelRequested ? (
+              <ConfirmDelete
+                action={cancelRenewal}
+                fields={{}}
+                triggerLabel="إلغاء التجديد"
+                title="إلغاء تجديد الاشتراك؟"
+                description={
+                  expiresAt
+                    ? `اشتراكك هيكمل لحد ${formatDateAr(expiresAt)} بكل مميزاته، وبعدها المعمل هيرجع لباقة التجربة. تقدر تتراجع قبل التاريخ ده.`
+                    : "هنوقف الاشتراك ونتواصل معاك. تقدر تتراجع قبل ما نكمل."
+                }
+                confirmLabel="نعم، ألغِ التجديد"
+              />
+            ) : null}
+            {isPaid && cancelRequested && !expired ? (
+              <form action={resumeRenewal}>
+                <button className={buttonClass("secondary")}>تراجع عن الإلغاء</button>
+              </form>
+            ) : null}
+          </div>
+        </div>
+      </Card>
+
+      <Card className="border-transparent p-6">
+        <h2 className="mb-4 text-lg font-semibold">الاستخدام في الفترة دي</h2>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Usage label="الطلبات" used={ordersUsed} max={ordersLimit} />
+          <Usage label="المستخدمين" used={usersUsed} max={usersLimit} />
+        </div>
+      </Card>
+
+      <div>
+        <h2 className="mb-3 text-lg font-semibold">الباقات المتاحة</h2>
+        <div className="grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {PLANS.map((plan) => {
+            const current = plan.key === access.plan;
+            const link = upgradeLink({ labName: ctx.lab.name, current: access.plan, target: plan.key });
+            return (
+              <Card
+                key={plan.key}
+                className={clsx(
+                  "flex flex-col p-5",
+                  current ? "border-brand bg-h-eef6f5 ring-1 ring-brand" : "border-transparent",
+                )}
+              >
+                <div className="flex min-h-7 items-center justify-between gap-2">
+                  <h3 className="text-lg font-semibold">{plan.name}</h3>
+                  {current ? <Pill tone="blue">باقتك</Pill> : null}
+                </div>
+                <p className="mt-2 min-h-10 text-[13px] text-muted">{plan.tagline}</p>
+                <ul className="mt-4 flex flex-1 flex-col gap-2 border-t border-line/80 pt-4 text-[13px] leading-5">
+                  {planHighlights(plan).map((item) => (
+                    <li key={item.text} className="flex items-start gap-2">
+                      <Check size={16} className="mt-0.5 shrink-0 text-brand" />
+                      <span>{item.text}</span>
+                      {item.soon ? <Pill tone="amber">قريبًا</Pill> : null}
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-5">
+                  {!current ? (
+                    <a href={link} target="_blank" rel="noreferrer" className={clsx(buttonClass("secondary", "sm"), "w-full")}>
+                      <MessageCircle size={16} />
+                      {plan.contact ? "تواصل معانا" : "اطلب الترقية"}
+                    </a>
+                  ) : current ? (
+                    <p className="rounded-lg bg-h-ffffff px-3 py-2 text-center text-[13px] text-muted">باقتك الحالية</p>
+                  ) : null}
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+        <p className="mt-4 text-[13px] text-muted">
+          مفتوح في كل الباقات: {OPEN_TO_ALL.join("، ")}.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function Usage({ label, used, max }: { label: string; used: number; max: number | null }) {
+  const pct = max ? Math.min(100, Math.round((used / max) * 100)) : 0;
+  const full = max !== null && used >= max;
+  return (
+    <div className="rounded-xl bg-h-f8f9fc p-4">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-[13px] text-muted">{label}</span>
+        <span className={clsx("font-semibold", full && "text-danger")}>
+          {used} {max === null ? "(من غير حد)" : `من ${max}`}
+        </span>
+      </div>
+      {max !== null ? (
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-h-e4e7ec">
+          <div className={clsx("h-full rounded-full", full ? "bg-danger" : "bg-brand")} style={{ width: `${pct}%` }} />
+        </div>
+      ) : null}
+    </div>
+  );
+}

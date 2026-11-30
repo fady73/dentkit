@@ -1,0 +1,337 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
+  --color-brand: #0f6e6b;
+  --color-brand-dark: #0b2e2d;
+  --color-brand-active: #14504e;
+  --color-accent: #3fb8af;
+  --color-page: #f6f7f9;
+  --color-line: #e6e8ec;
+  --color-ink: #101828;
+  --color-muted: #667085;
+  --color-warn: #b54708;
+  --color-danger: #b42318;
+  --color-ok: #067647;
+  --color-info: #175cd3;
+  --color-ivory: #fbf8f2;
+  --color-tooth-line: #d8d0c0;
+}
+
+html,
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+input,
+select,
+textarea,
+button {
+  font-family: inherit;
+}
+
+/* شريط تقدم التنقل بين الصفحات */
+@keyframes nav-progress {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(400%);
+  }
+}
+
+/* اتجاه السهم في RTL */
+.rtl-flip {
+  transform: scaleX(-1);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  html,
+  body {
+    background: white !important;
+  }
+  .print-plain {
+    border: none !important;
+    box-shadow: none !important;
+    background: white !important;
+  }
+  .print-plain * {
+    color: black !important;
+    background: transparent !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+}
+
+.print-only {
+  display: none;
+}
+
+/* ألوان الثيم: كل لون كان hardcoded بقى توكن. الفاتح = القيمة الأصلية، والداكن في .dark */
+@theme {
+  --color-h-005452: #005452;
+  --color-h-067647: #067647;
+  --color-h-0f6e6b: #0f6e6b;
+  --color-h-25d366: #25d366;
+  --color-h-2c4c4b: #2c4c4b;
+  --color-h-344054: #344054;
+  --color-h-3e4948: #3e4948;
+  --color-h-446463: #446463;
+  --color-h-475467: #475467;
+  --color-h-486867: #486867;
+  --color-h-5c2d00: #5c2d00;
+  --color-h-667085: #667085;
+  --color-h-6e7978: #6e7978;
+  --color-h-7a3e00: #7a3e00;
+  --color-h-93000a: #93000a;
+  --color-h-934b00: #934b00;
+  --color-h-98a2b3: #98a2b3;
+  --color-h-abefc6: #abefc6;
+  --color-h-b42318: #b42318;
+  --color-h-b54708: #b54708;
+  --color-h-c3e7e4: #c3e7e4;
+  --color-h-c7d0ee: #c7d0ee;
+  --color-h-cfe8e6: #cfe8e6;
+  --color-h-d0d5dd: #d0d5dd;
+  --color-h-d8d0c0: #d8d0c0;
+  --color-h-dbe2f9: #dbe2f9;
+  --color-h-e0e8ff: #e0e8ff;
+  --color-h-e4e7ec: #e4e7ec;
+  --color-h-e6e8ec: #e6e8ec;
+  --color-h-e6f4f3: #e6f4f3;
+  --color-h-e9edff: #e9edff;
+  --color-h-eceff6: #eceff6;
+  --color-h-ecfdf3: #ecfdf3;
+  --color-h-eef6f5: #eef6f5;
+  --color-h-eff4ff: #eff4ff;
+  --color-h-eff8ff: #eff8ff;
+  --color-h-f1f3ff: #f1f3ff;
+  --color-h-f1f5f5: #f1f5f5;
+  --color-h-f2f4f7: #f2f4f7;
+  --color-h-f3faf9: #f3faf9;
+  --color-h-f4f6fb: #f4f6fb;
+  --color-h-f6f7f9: #f6f7f9;
+  --color-h-f8f9fc: #f8f9fc;
+  --color-h-f9f9ff: #f9f9ff;
+  --color-h-f9fafb: #f9fafb;
+  --color-h-f9fbfb: #f9fbfb;
+  --color-h-fbf8f2: #fbf8f2;
+  --color-h-fbfcfe: #fbfcfe;
+  --color-h-fda29b: #fda29b;
+  --color-h-fedf89: #fedf89;
+  --color-h-fef3f2: #fef3f2;
+  --color-h-ffdad6: #ffdad6;
+  --color-h-ffe6a5: #ffe6a5;
+  --color-h-fff9eb: #fff9eb;
+  --color-h-fffaeb: #fffaeb;
+  --color-h-ffffff: #ffffff;
+}
+
+:root {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+  --color-page: #0c1211;
+  --color-line: #27322f;
+  --color-ink: #e6eceb;
+  --color-muted: #9aa9a7;
+  --color-ivory: #1b2221;
+  --color-brand: #2a9d97;
+  --color-warn: #f79009;
+  --color-danger: #f97066;
+  --color-ok: #47cd89;
+  --color-info: #84adff;
+  --color-tooth-line: #4a4238;
+  --color-h-005452: #abfffd;
+  --color-h-067647: #89f9ca;
+  --color-h-0f6e6b: #91f0ed;
+  --color-h-25d366: #3cdd78;
+  --color-h-2c4c4b: #b3d3d2;
+  --color-h-344054: #abb7cb;
+  --color-h-3e4948: #b6c1c0;
+  --color-h-446463: #9bbbba;
+  --color-h-475467: #98a5b8;
+  --color-h-486867: #97b7b6;
+  --color-h-5c2d00: #ffd0a3;
+  --color-h-667085: #7d879b;
+  --color-h-6e7978: #879291;
+  --color-h-7a3e00: #ffc385;
+  --color-h-93000a: #ff6c76;
+  --color-h-934b00: #ffb76c;
+  --color-h-98a2b3: #7b889e;
+  --color-h-abefc6: #245538;
+  --color-h-b42318: #e7564b;
+  --color-h-b54708: #f7894a;
+  --color-h-c3e7e4: #294644;
+  --color-h-c7d0ee: #242b45;
+  --color-h-cfe8e6: #293f3d;
+  --color-h-d0d5dd: #7a889f;
+  --color-h-d8d0c0: #464035;
+  --color-h-dbe2f9: #19213e;
+  --color-h-e0e8ff: #101c40;
+  --color-h-e4e7ec: #282b31;
+  --color-h-e6e8ec: #282b2f;
+  --color-h-e6f4f3: #203332;
+  --color-h-e9edff: #0f173c;
+  --color-h-eceff6: #1f242f;
+  --color-h-ecfdf3: #133722;
+  --color-h-eef6f5: #1f2d2c;
+  --color-h-eff4ff: #0e1b39;
+  --color-h-eff8ff: #0e2639;
+  --color-h-f1f3ff: #0e1438;
+  --color-h-f1f5f5: #222a2a;
+  --color-h-f2f4f7: #20242a;
+  --color-h-f3faf9: #1b2d2a;
+  --color-h-f4f6fb: #191f2d;
+  --color-h-f6f7f9: #1f2227;
+  --color-h-f8f9fc: #1a1e2a;
+  --color-h-f9f9ff: #0d0d34;
+  --color-h-f9fafb: #1e2226;
+  --color-h-f9fbfb: #1e2626;
+  --color-h-fbf8f2: #2f2718;
+  --color-h-fbfcfe: #151c2c;
+  --color-h-fda29b: #601f1a;
+  --color-h-fedf89: #69551b;
+  --color-h-fef3f2: #351411;
+  --color-h-ffdad6: #451611;
+  --color-h-ffe6a5: #5c4917;
+  --color-h-fff9eb: #3b2d0f;
+  --color-h-fffaeb: #3b300f;
+  --color-h-ffffff: #161e1d;
+}
+
+/* صفحة المعمل العامة: دايمًا فاتحة بألوان المعمل، حتى لو الجهاز عليه الوضع الداكن بتاع التطبيق.
+   لون الـ brand بيتغيّر من الـ style حسب الثيم اللي المعمل اختاره. */
+.lp-root {
+  color-scheme: light;
+  --color-page: #f6f7f9;
+  --color-line: #e6e8ec;
+  --color-ink: #101828;
+  --color-muted: #667085;
+  --color-ivory: #fbf8f2;
+  --color-tooth-line: #d8d0c0;
+  --color-danger: #b42318;
+  --color-ok: #067647;
+  --color-h-ffffff: #ffffff;
+  --color-h-d0d5dd: #d0d5dd;
+  --color-h-98a2b3: #98a2b3;
+  --color-h-344054: #344054;
+  --color-h-f2f4f7: #f2f4f7;
+  --color-h-f9f9ff: #f9f9ff;
+  --color-h-e0e8ff: #e0e8ff;
+  --color-h-6e7978: #6e7978;
+  --color-h-005452: #005452;
+  --color-h-446463: #446463;
+  --color-h-fef3f2: #fef3f2;
+  --color-h-fda29b: #fda29b;
+  color: #101828;
+}
+
+@keyframes lp-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes lp-rise {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.lp-pop {
+  animation: lp-pop 0.5s ease-out both;
+}
+
+.lp-rise {
+  animation: lp-rise 0.45s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-pop,
+  .lp-rise {
+    animation: none;
+  }
+}
+
+/* Tables marked .table-cards turn into stacked cards on phones.
+   Cell labels (data-label) are filled in from the header by <CardTables />. */
+@media screen and (max-width: 767px) {
+  table.table-cards,
+  table.table-cards tbody,
+  table.table-cards tfoot {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  table.table-cards thead {
+    display: none;
+  }
+  table.table-cards tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.5rem 1rem;
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+  table.table-cards tbody tr:last-child {
+    border-bottom: 0;
+  }
+  table.table-cards td {
+    display: block;
+    height: auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  table.table-cards td:first-child,
+  table.table-cards td:last-child,
+  table.table-cards td[colspan] {
+    grid-column: 1 / -1;
+  }
+  table.table-cards td:empty {
+    display: none;
+  }
+  table.table-cards td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.125rem;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--color-muted);
+  }
+  table.table-cards td:first-child::before,
+  table.table-cards td[data-label=""]::before,
+  table.table-cards td:not([data-label])::before {
+    display: none;
+  }
+}

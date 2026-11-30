@@ -1,0 +1,13 @@
+node_modules
+.next
+out
+next-env.d.ts
+*.tsbuildinfo
+
+.vercel
+.npm-cache
+
+# أسرار: ممنوع تترفع. الملف الوحيد المسموح هو .env.example (قيم وهمية)
+.env
+.env*
+!.env.example

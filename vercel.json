@@ -1,0 +1,7 @@
+{
+  "crons": [
+    { "path": "/api/push/payment-reminders", "schedule": "0 8 * * *" },
+    { "path": "/api/cron/order-requests", "schedule": "30 2 * * *" },
+    { "path": "/api/cron/lab-notifications", "schedule": "0 7 * * *" }
+  ]
+}

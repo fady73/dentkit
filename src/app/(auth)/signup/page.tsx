@@ -1,0 +1,20 @@
+import Link from "next/link";
+import { SignupForm } from "./signup-form";
+
+export const metadata = { title: "إنشاء حساب | DentKit" };
+
+export default function SignupPage() {
+  return (
+    <>
+      <h1 className="text-2xl font-semibold">سجّل معملك</h1>
+      <p className="mb-6 mt-1 text-muted">جرّب النظام ببلاش</p>
+      <SignupForm />
+      <p className="mt-6 text-center text-sm text-muted">
+        عندك حساب؟{" "}
+        <Link href="/login" className="font-medium text-brand hover:underline">
+          دخول
+        </Link>
+      </p>
+    </>
+  );
+}

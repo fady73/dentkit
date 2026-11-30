@@ -1,0 +1,287 @@
+// باقات الاشتراك: config واحد للأسماء والحدود والمميزات. مفيش أسعار هنا ولا في أي مكان في التطبيق.
+// كل باقة بتشمل اللي قبلها. تغيير الباقة والتجديد بيتم من لوحة /admin بتاعة المنصة (الدفع برّه التطبيق).
+// الحدود هنا لازم تفضل زي supabase/migrations/034_plans_restructure.sql (فيه اختبار بيتأكد من ده).
+
+export type PlanKey = "trial" | "basic" | "pro" | "enterprise";
+
+export const PLAN_KEYS: readonly PlanKey[] = ["trial", "basic", "pro", "enterprise"];
+
+export type LimitKey = "orders_per_month" | "users";
+
+/** null = من غير حد */
+export type PlanLimit = number | null;
+
+/** ميزات متاحة وبتتفرض (على السيرفر، مش في الواجهة بس) */
+export const ACTIVE_FEATURES = [
+  "doctor_order_details",
+  "doctor_intake",
+  "lab_public_page",
+  "payment_collection",
+  "payment_reminders",
+  "doctor_push",
+  "lab_notifications",
+  "realtime_orders",
+  "daily_summary",
+  "overdue_reminders",
+  "technician_roles",
+  "expenses",
+  "recurring_expenses",
+  "net_profit",
+  "profit_per_item",
+  "profit_per_doctor",
+] as const;
+
+/** ميزات "قريبًا": الأعلام موجودة بس ومتربطتش بأي منطق، وبتظهر في صفحة الاشتراك بعلامة "قريبًا" */
+export const COMING_SOON_FEATURES = [
+  "custom_logo",
+  "work_assignment",
+  "remakes_tracking",
+  "inventory",
+  "qr_tickets",
+  "courier_tracking",
+  "monthly_reports",
+] as const;
+
+export type ActiveFeature = (typeof ACTIVE_FEATURES)[number];
+export type ComingSoonFeature = (typeof COMING_SOON_FEATURES)[number];
+export type FeatureKey = ActiveFeature | ComingSoonFeature;
+
+export const FEATURE_LABELS: Record<FeatureKey, string> = {
+  doctor_order_details: "خط حالة الطلب والصور في لينك الدكتور",
+  doctor_intake: "الدكتور يبعت طلب من لينكه",
+  lab_public_page: "صفحة المعمل العامة (الطلب بينزل أوردر مباشرة في صفحة الطلبات)",
+  payment_collection: "تحصيل الدفع (إنستاباي / فودافون كاش / تحويل بنكي / رفع الإيصال)",
+  payment_reminders: "تذكيرات الدفع",
+  doctor_push: "إشعارات الموبايل للدكتور",
+  lab_notifications: "إشعارات المعمل",
+  realtime_orders: "الطلبات الجديدة لحظيًا",
+  daily_summary: "الملخص اليومي",
+  overdue_reminders: "تنبيهات الطلبات المتأخرة",
+  technician_roles: "إضافة فنيين",
+  expenses: "المصروفات",
+  recurring_expenses: "المصروفات المتكررة",
+  net_profit: "صافي الربح",
+  profit_per_item: "ربح كل تركيبة",
+  profit_per_doctor: "ربح كل دكتور",
+  custom_logo: "شعار المعمل على الفواتير",
+  work_assignment: "توزيع الشغل على الفنيين",
+  remakes_tracking: "متابعة الإعادات",
+  inventory: "المخزون",
+  qr_tickets: "تذاكر QR للطلبات",
+  courier_tracking: "متابعة المندوب",
+  monthly_reports: "التقارير الشهرية",
+};
+
+export type Plan = {
+  key: PlanKey;
+  name: string;
+  tagline: string;
+  limits: Record<LimitKey, PlanLimit>;
+  /** الميزات اللي الباقة دي بتضيفها فوق اللي قبلها */
+  features: readonly FeatureKey[];
+  /** مميزات أساسية بتتعرض في الكارت (مش بتتقفل بأي باقة) */
+  core?: readonly string[];
+  /** زرار الكارت: الباقات العادية بتطلب الترقية، ومؤسسات بتتواصل */
+  contact?: boolean;
+};
+
+export const PLANS: readonly Plan[] = [
+  {
+    key: "trial",
+    name: "تجربة",
+    tagline: "لمعمل بيجرّب ينظّم شغله",
+    limits: { orders_per_month: 10, users: 1 },
+    // تحصيل الدفع (الإيصالات والتحويلات وتذكير الدفع) مفتوح لكل الباقات بما فيها التجربة
+    features: ["payment_collection", "payment_reminders"],
+    core: [
+      "الطلبات بخريطة الأسنان والحالات",
+      "الدكاترة وأنواع الشغل",
+      "الفاتورة والطباعة",
+      "لينك الدكتور: عرض الحساب والطلبات",
+    ],
+  },
+  {
+    key: "basic",
+    name: "أساسي",
+    tagline: "لمعمل صغير شغّال كل يوم",
+    limits: { orders_per_month: 40, users: 2 },
+    // صفحة المعمل العامة: نفس باقة استقبال الطلبات زي ما كانت. لازم تطابق plan_allows_lab_page في migration 044
+    features: [
+      "doctor_intake",
+      "lab_public_page",
+      "doctor_order_details",
+      "doctor_push",
+      "lab_notifications",
+      "realtime_orders",
+      "daily_summary",
+      "overdue_reminders",
+    ],
+  },
+  {
+    key: "pro",
+    name: "احترافي",
+    tagline: "لمعمل بفريق وحسابات",
+    limits: { orders_per_month: null, users: 5 },
+    features: ["technician_roles", "expenses", "recurring_expenses", "net_profit"],
+  },
+  {
+    key: "enterprise",
+    name: "مؤسسات",
+    tagline: "لمعمل كبير بأكتر من فريق",
+    limits: { orders_per_month: null, users: null },
+    features: [
+      "profit_per_item",
+      "profit_per_doctor",
+      ...COMING_SOON_FEATURES,
+    ],
+    contact: true,
+  },
+];
+
+// مفتوحة لكل الباقات ومتتقفلش، عشان محدش يخسر حاجة بيستخدمها
+export const OPEN_TO_ALL: readonly string[] = [
+  "بلّغ الدكتور على واتساب",
+  "صفحات المدفوعات والمستحقات",
+  "السعر الخاص لكل دكتور",
+  "تصدير CSV",
+];
+
+const PLAN_BY_KEY: Record<PlanKey, Plan> = Object.fromEntries(PLANS.map((plan) => [plan.key, plan])) as Record<
+  PlanKey,
+  Plan
+>;
+
+export function isPlanKey(value: unknown): value is PlanKey {
+  return typeof value === "string" && (PLAN_KEYS as readonly string[]).includes(value);
+}
+
+// بعد migration 034 المفاتيح القديمة (starter/small/lab) مبتظهرش. لحد ما تتنفذ، الكود بيفهمها
+// عشان المعمل ما يتفتحش له كل حاجة بالغلط. pro القديمة نفس مفتاح pro الجديدة، فملهاش تحويل.
+const LEGACY_KEYS: Record<string, PlanKey> = { starter: "trial", small: "basic", lab: "pro" };
+
+export function normalizePlanKey(value: unknown): PlanKey | null {
+  if (isPlanKey(value)) return value;
+  return typeof value === "string" ? (LEGACY_KEYS[value] ?? null) : null;
+}
+
+export function getPlan(key: PlanKey): Plan {
+  return PLAN_BY_KEY[key];
+}
+
+export function planName(key: PlanKey): string {
+  return PLAN_BY_KEY[key].name;
+}
+
+/** أي حاجة فيها باقة المعمل الفعلية (LabAccess أو {plan}) أو مفتاح الباقة نفسه */
+export type PlanSubject = PlanKey | { plan: PlanKey };
+
+function keyOf(subject: PlanSubject): PlanKey {
+  return typeof subject === "string" ? subject : subject.plan;
+}
+
+/** كل ميزات الباقة بما فيها اللي قبلها */
+export function featuresOf(subject: PlanSubject): Set<FeatureKey> {
+  const index = PLAN_KEYS.indexOf(keyOf(subject));
+  const all = new Set<FeatureKey>();
+  for (const plan of PLANS.slice(0, index + 1)) for (const feature of plan.features) all.add(feature);
+  return all;
+}
+
+export function hasFeature(subject: PlanSubject, feature: FeatureKey): boolean {
+  return featuresOf(subject).has(feature);
+}
+
+/** حد الباقة. null يعني من غير حد */
+export function getLimit(subject: PlanSubject, limit: LimitKey): PlanLimit {
+  return PLAN_BY_KEY[keyOf(subject)].limits[limit];
+}
+
+/** أقل باقة بتفتح الميزة دي (لزرار "متاحة في باقة ...") */
+export function minPlanFor(feature: FeatureKey): PlanKey {
+  return PLANS.find((plan) => plan.features.includes(feature))?.key ?? "enterprise";
+}
+
+/** أقل باقة حدّها أعلى من الباقة الحالية (للترقية لما الحد يخلص). null لو مفيش أعلى */
+export function nextPlanWithMoreOf(subject: PlanSubject, limit: LimitKey): PlanKey | null {
+  const current = getLimit(subject, limit);
+  if (current === null) return null;
+  const index = PLAN_KEYS.indexOf(keyOf(subject));
+  for (const plan of PLANS.slice(index + 1)) {
+    const next = plan.limits[limit];
+    if (next === null || next > current) return plan.key;
+  }
+  return null;
+}
+
+/** ملخص مميزات الباقة للكارت: الحدود + اللي بتضيفه الباقة */
+export function planHighlights(plan: Plan): { text: string; soon: boolean }[] {
+  const orders = plan.limits.orders_per_month;
+  const users = plan.limits.users;
+  const items: { text: string; soon: boolean }[] = [
+    { text: orders === null ? "طلبات من غير حد" : `${orders} طلب كل 30 يوم`, soon: false },
+    {
+      text: users === null ? "مستخدمين من غير حد" : users === 1 ? "المالك بس" : `المالك + ${users - 1} ${users - 1 === 1 ? "فني" : "فنيين"}`,
+      soon: false,
+    },
+    ...(plan.core ?? []).map((text) => ({ text, soon: false })),
+    ...plan.features
+      .filter((feature) => feature !== "technician_roles")
+      .map((feature) => ({
+        text: FEATURE_LABELS[feature],
+        soon: (COMING_SOON_FEATURES as readonly string[]).includes(feature),
+      })),
+  ];
+  return items;
+}
+
+/** تنبيه عند 80% من حد الطلبات، والحد نفسه بيقفل الإضافة بس لما يخلص فعلًا */
+export const ORDERS_WARN_RATIO = 0.8;
+
+export type OrdersLimitState = "unlimited" | "ok" | "warn" | "full";
+
+export function ordersLimitState(used: number, limit: PlanLimit): OrdersLimitState {
+  if (limit === null) return "unlimited";
+  if (used >= limit) return "full";
+  if (used >= limit * ORDERS_WARN_RATIO) return "warn";
+  return "ok";
+}
+
+export type EffectivePlan = {
+  plan: PlanKey;
+  /** الباقة المدفوعة انتهت واترجّعنا لباقة التجربة */
+  expired: boolean;
+  expiresAt: string | null;
+  /** الأيام المتبقية (للباقات المدفوعة اللي ليها تاريخ انتهاء) */
+  daysLeft: number | null;
+};
+
+// الباقة الفعلية النهارده: الباقة المدفوعة لو انتهت بترجع "تجربة"
+export function effectivePlan(plan: PlanKey, expiresAt: string | null, today: string): EffectivePlan {
+  if (plan === "trial") return { plan, expired: false, expiresAt: null, daysLeft: null };
+  if (expiresAt && expiresAt < today) return { plan: "trial", expired: true, expiresAt, daysLeft: null };
+  const daysLeft = expiresAt ? Math.round((Date.parse(expiresAt) - Date.parse(today)) / 86_400_000) : null;
+  return { plan, expired: false, expiresAt, daysLeft };
+}
+
+// تمديد الاشتراك شهر: من تاريخ الانتهاء لو لسه شغال، وإلا من النهارده
+export function extendOneMonth(expiresAt: string | null, today: string): string {
+  const from = expiresAt && expiresAt >= today ? expiresAt : today;
+  const [y, m, d] = from.split("-").map(Number);
+  const target = new Date(Date.UTC(y, m, 1)); // أول الشهر اللي بعده
+  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(d, lastDay));
+  return target.toISOString().slice(0, 10);
+}
+
+// الفترة الحالية للحدود: 30 يوم بتبدأ من تاريخ تسجيل المعمل وبتتكرر.
+export const CYCLE_DAYS = 30;
+
+export function billingCycle(anchorIso: string, today: string): { start: string; end: string; daysLeft: number } {
+  const day = 86_400_000;
+  const elapsed = Math.max(0, Math.round((Date.parse(today) - Date.parse(anchorIso)) / day));
+  const index = Math.floor(elapsed / CYCLE_DAYS);
+  const start = new Date(Date.parse(anchorIso) + index * CYCLE_DAYS * day).toISOString().slice(0, 10);
+  const end = new Date(Date.parse(start) + CYCLE_DAYS * day).toISOString().slice(0, 10);
+  const daysLeft = Math.round((Date.parse(end) - Date.parse(today)) / day);
+  return { start, end, daysLeft };
+}
