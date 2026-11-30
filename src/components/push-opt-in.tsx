@@ -7,6 +7,7 @@ import { subscribePortalPush } from "@/app/portal/[token]/actions";
 import { FCM_SW_PATH } from "@/lib/firebase-config";
 import { fcmSupported, getFcmToken, watchForegroundMessages, withTimeout } from "@/lib/fcm-client";
 import { DENIED_STEPS, DENIED_TITLE, detectPlatform, isStandalone, notificationsBlocked, type PushPlatform } from "@/lib/push-env";
+import { APP_ICON, BADGE_ICON } from "@/lib/app-icons";
 
 type Kind = "order" | "doctor";
 type Status = "checking" | "unsupported" | "ios-install" | "idle" | "enabled" | "denied";
@@ -110,8 +111,8 @@ export function PushOptIn({
       navigator.serviceWorker.getRegistration(FCM_SW_PATH).then((reg) => {
         reg?.showNotification(data.title || labName, {
           body: data.body || "",
-          icon: "/icon",
-          badge: "/badge",
+          icon: APP_ICON,
+          badge: BADGE_ICON,
           lang: "ar",
           dir: "rtl",
           tag: data.tag || undefined,
@@ -177,8 +178,8 @@ export function PushOptIn({
         const reg = await navigator.serviceWorker.getRegistration(FCM_SW_PATH);
         reg?.showNotification(labName, {
           body: "تمام! الإشعارات اشتغلت على الجهاز ده ✅",
-          icon: "/icon",
-          badge: "/badge",
+          icon: APP_ICON,
+          badge: BADGE_ICON,
           lang: "ar",
           dir: "rtl",
         });

@@ -30,6 +30,7 @@ import {
   storedPlatform,
   type PushPlatform,
 } from "@/lib/push-env";
+import { APP_ICON, BADGE_ICON } from "@/lib/app-icons";
 
 type Status = "checking" | "unsupported" | "no-key" | "ios-install" | "idle" | "enabled" | "denied" | "error";
 
@@ -182,8 +183,8 @@ export function StaffPushOptIn({ presentation }: { presentation: "banner" | "car
       navigator.serviceWorker.getRegistration(FCM_SW_PATH).then((reg) => {
         reg?.showNotification(data.title || "المعمل", {
           body: data.body || "",
-          icon: "/icon",
-          badge: "/badge",
+          icon: APP_ICON,
+          badge: BADGE_ICON,
           lang: "ar",
           dir: "rtl",
           tag: data.tag || undefined,
@@ -231,8 +232,8 @@ export function StaffPushOptIn({ presentation }: { presentation: "banner" | "car
         const reg = await navigator.serviceWorker.getRegistration(FCM_SW_PATH);
         reg?.showNotification("المعمل", {
           body: "تمام! الإشعارات اشتغلت على الجهاز ده ✅",
-          icon: "/icon",
-          badge: "/badge",
+          icon: APP_ICON,
+          badge: BADGE_ICON,
           lang: "ar",
           dir: "rtl",
         });
