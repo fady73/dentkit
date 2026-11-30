@@ -10,6 +10,7 @@ import {
   chartLayout,
   fdiToUniversal,
   normalizeTeeth,
+  toothHitRadii,
   type ToothGeometry,
 } from "@/lib/domain/teeth";
 
@@ -353,23 +354,31 @@ export function ToothChart({ initial = [], value, editable = false, name = "teet
     update(selectedSet.has(fdi) ? selected.filter((t) => t !== fdi) : [...selected, fdi]);
   }
 
-  function toothAt(event: { clientX: number; clientY: number; currentTarget: SVGSVGElement }) {
-    const svg = event.currentTarget;
-    const point = svg.createSVGPoint();
-    point.x = event.clientX;
-    point.y = event.clientY;
-    const ctm = svg.getScreenCTM();
-    if (!ctm) return null;
-    const local = point.matrixTransform(ctm.inverse());
-    const wide = fitWidth > 0 && fitWidth < 768;
-    let best: { fdi: string; dist: number } | null = null;
-    for (const tooth of layout) {
-      const dist = Math.hypot(local.x - tooth.x, local.y - tooth.y);
-      const reach = Math.max(tooth.width, tooth.height) / 2 + (wide ? 18 : 8);
-      if (dist <= reach && (!best || dist < best.dist)) best = { fdi: tooth.fdi, dist };
-    }
-    return best?.fdi ?? null;
+  // كل سنة ليها handler بتاعها على عنصرها هي بس (مفيش حساب "أقرب سنة" من مكان الضغطة).
+  // نفس الضغطة ما تتنفذش مرتين لو وصلت لأكتر من عنصر (مثلًا الدايرة والرقم).
+  const lastTap = useRef<Event | null>(null);
+  function tap(fdi: string) {
+    return (event: React.MouseEvent) => {
+      event.stopPropagation();
+      if (lastTap.current === event.nativeEvent) return;
+      lastTap.current = event.nativeEvent;
+      toggle(fdi);
+    };
   }
+  function hoverProps(fdi: string) {
+    return editable
+      ? {
+          onPointerEnter: (event: React.PointerEvent) => {
+            if (event.pointerType === "mouse") setHover(fdi);
+          },
+          onPointerLeave: () => setHover((current) => (current === fdi ? null : current)),
+        }
+      : {};
+  }
+
+  // على الموبايل مساحة الضغط أكبر، بس عمرها ما تدخل في مساحة سنة جنبها (domain/teeth: toothHitRadii)
+  const compact = fitWidth > 0 && fitWidth < 768;
+  const hitRadii = useMemo(() => toothHitRadii(layout, compact ? 18 : 8), [layout, compact]);
 
   const byFdi = new Map(layout.map((tooth) => [tooth.fdi, tooth]));
 
@@ -506,15 +515,6 @@ export function ToothChart({ initial = [], value, editable = false, name = "teet
             role="group"
             aria-label="مجسم الأسنان"
             className="block max-w-none select-none overflow-hidden"
-            onClick={(event) => {
-              const fdi = toothAt(event);
-              if (fdi) toggle(fdi);
-            }}
-            onPointerMove={(event) => {
-              if (!editable) return;
-              setHover(toothAt(event));
-            }}
-            onPointerLeave={() => setHover(null)}
           >
             <defs>
               <radialGradient id={gradientId} cx="50%" cy="40%" r="70%">
@@ -567,6 +567,24 @@ export function ToothChart({ initial = [], value, editable = false, name = "teet
               />
             ))}
 
+            {/* طبقة الضغط: دايرة شفافة حوالين كل سنة، تحت الرسمة. الدواير مش متداخلة */}
+            {editable
+              ? layout.map((tooth) => (
+                  <circle
+                    key={`hit-${tooth.fdi}`}
+                    cx={tooth.x}
+                    cy={tooth.y}
+                    r={hitRadii.get(tooth.fdi)}
+                    fill="transparent"
+                    aria-hidden="true"
+                    data-tooth={tooth.fdi}
+                    style={{ cursor: "pointer" }}
+                    onClick={tap(tooth.fdi)}
+                    {...hoverProps(tooth.fdi)}
+                  />
+                ))
+              : null}
+
             {layout.map((tooth) => {
               const isSelected = selectedSet.has(tooth.fdi);
               const isPontic = ponticSet.has(tooth.fdi);
@@ -580,6 +598,9 @@ export function ToothChart({ initial = [], value, editable = false, name = "teet
                 <g
                   key={tooth.fdi}
                   transform={transformOf(tooth)}
+                  data-tooth={tooth.fdi}
+                  onClick={editable ? tap(tooth.fdi) : undefined}
+                  {...hoverProps(tooth.fdi)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter" || event.key === " ") {
                       event.preventDefault();
@@ -592,13 +613,6 @@ export function ToothChart({ initial = [], value, editable = false, name = "teet
                   aria-label={`سنة ${tooth.fdi}${isPontic ? " جسر" : ""}`}
                   style={{ cursor: editable ? "pointer" : "default", outline: "none" }}
                 >
-                  <ellipse
-                    cx={0}
-                    cy={0}
-                    rx={tooth.width / 2 + (fitWidth > 0 && fitWidth < 768 ? 18 : 8)}
-                    ry={tooth.height / 2 + (fitWidth > 0 && fitWidth < 768 ? 18 : 8)}
-                    fill="transparent"
-                  />
                   <ToothShape
                     tooth={tooth}
                     fill={fill}
@@ -623,7 +637,12 @@ export function ToothChart({ initial = [], value, editable = false, name = "teet
               const secondY = tooth.labelY + (dy / length) * 12;
 
               return (
-                <g key={`label-${tooth.fdi}`}>
+                <g
+                  key={`label-${tooth.fdi}`}
+                  aria-hidden="true"
+                  onClick={editable ? tap(tooth.fdi) : undefined}
+                  style={editable ? { cursor: "pointer" } : undefined}
+                >
                   <text
                     x={tooth.labelX}
                     y={tooth.labelY}

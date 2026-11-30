@@ -255,3 +255,37 @@ export function chartLayout(): ToothGeometry[] {
   cachedLayout = [...upper, ...lower];
   return cachedLayout;
 }
+
+// ============ مساحة الضغط ============
+
+/**
+ * نص قطر الدايرة اللي بتستقبل الضغط حوالين كل سنة (فوق الرسمة نفسها).
+ * بتكبر لحد `pad` بس ما تعدّيش نص المسافة لأقرب سنة، فدايرتين عمرهم ما يتداخلوا،
+ * والضغطة بتروح للسنة اللي اتداس عليها بس (مفيش "15 بيختار 16").
+ */
+export function toothHitRadii(layout: readonly ToothGeometry[], pad: number): Map<string, number> {
+  const radii = new Map<string, number>();
+  for (const tooth of layout) {
+    let nearest = Infinity;
+    for (const other of layout) {
+      if (other.fdi === tooth.fdi) continue;
+      nearest = Math.min(nearest, Math.hypot(other.x - tooth.x, other.y - tooth.y));
+    }
+    const wanted = Math.max(tooth.width, tooth.height) / 2 + pad;
+    radii.set(tooth.fdi, Math.max(4, Math.min(wanted, nearest / 2 - 0.5)));
+  }
+  return radii;
+}
+
+/** السنة اللي النقطة دي جوه دايرة ضغطها (أو null). الدواير مش متداخلة، فالنتيجة واحدة بس. */
+export function toothAtPoint(
+  layout: readonly ToothGeometry[],
+  radii: ReadonlyMap<string, number>,
+  x: number,
+  y: number,
+): string | null {
+  for (const tooth of layout) {
+    if (Math.hypot(x - tooth.x, y - tooth.y) <= (radii.get(tooth.fdi) ?? 0)) return tooth.fdi;
+  }
+  return null;
+}
