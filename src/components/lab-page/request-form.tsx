@@ -326,7 +326,6 @@ export function LabRequestForm({ page, siteKey, preview = false }: Props) {
     setErrors({});
     setFormError(null);
     setScan(null);
-    setTeethOpen(false);
     setValues((current) => ({ ...EMPTY, doctorName: current.doctorName, doctorPhone: current.doctorPhone, clinic: current.clinic }));
     setFormKey((key) => key + 1);
     startedAt.current = Date.now();
