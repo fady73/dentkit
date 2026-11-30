@@ -129,6 +129,18 @@ export function ToothChart({ initial = [], value, editable = false, name = "teet
     const measure = () => {
       const width = frame.clientWidth;
       if (width > 0) setFitWidth(width);
+      // Always enter mobile in overview mode. This also clears an enlarged
+      // chart left over by client-side navigation or hot reload.
+      if (width > 0 && window.matchMedia("(max-width: 767px)").matches) {
+        zoomRef.current = 1;
+        setZoom(1);
+        const scroller = scrollerRef.current;
+        if (scroller) {
+          scroller.dataset.centered = "";
+          scroller.scrollLeft = 0;
+          scroller.scrollTop = 0;
+        }
+      }
     };
     measure();
     const observer = new ResizeObserver(measure);
