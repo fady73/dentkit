@@ -6,7 +6,7 @@ import { reportPushStatus, subscribeTrackPush } from "@/app/track/[token]/action
 import { subscribePortalPush } from "@/app/portal/[token]/actions";
 import { FCM_SW_PATH } from "@/lib/firebase-config";
 import { fcmSupported, getFcmToken, watchForegroundMessages, withTimeout } from "@/lib/fcm-client";
-import { DENIED_STEPS, detectPlatform, isStandalone, type PushPlatform } from "@/lib/push-env";
+import { DENIED_STEPS, DENIED_TITLE, detectPlatform, isStandalone, notificationsBlocked, type PushPlatform } from "@/lib/push-env";
 
 type Kind = "order" | "doctor";
 type Status = "checking" | "unsupported" | "ios-install" | "idle" | "enabled" | "denied";
@@ -142,13 +142,25 @@ export function PushOptIn({
   function enable() {
     startTransition(async () => {
       setMessage(null);
+      // المتصفح قافلها: بنعرض الخطوات على طول بدل ما الزرار يلف ويرجع من غير رسالة
+      if (notificationsBlocked()) {
+        setStatus("denied");
+        setSheetOpen(false);
+        setMessage(`${DENIED_TITLE}. اتبع الخطوات تحت عشان تفتحها.`);
+        reportPushStatus(token, "denied").catch(() => {});
+        return;
+      }
       try {
         const permission = await Notification.requestPermission();
         if (permission !== "granted") {
           const next = permission === "denied" ? "denied" : "idle";
           setStatus(next);
           reportPushStatus(token, statusFor(next)).catch(() => {});
-          if (permission === "denied") setMessage("الإشعارات لسه متقفلة. اتبع الخطوات تحت.");
+          setMessage(
+            permission === "denied"
+              ? `${DENIED_TITLE}. اتبع الخطوات تحت عشان تفتحها.`
+              : "ما اخترتش «سماح». اضغط الزرار تاني واختار «سماح» من رسالة المتصفح.",
+          );
           setSheetOpen(false);
           return;
         }
@@ -310,7 +322,7 @@ function InlineStatus({
     return (
       <div className="space-y-3">
         <p className="inline-flex items-center gap-2 text-[14px] font-semibold text-h-b42318">
-          <BellOff className="size-4" /> الإشعارات متقفلة على الجهاز ده
+          <BellOff className="size-4" /> {DENIED_TITLE}
         </p>
         <ol className="list-decimal space-y-1 pr-5 text-[13px] leading-6 text-h-3e4948">
           {DENIED_STEPS[platform].map((step) => (
@@ -336,13 +348,16 @@ function InlineStatus({
   }
 
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="inline-flex h-10 items-center gap-2 rounded-lg bg-h-0f6e6b px-4 text-sm font-medium text-white transition-colors hover:bg-[#0b2e2d]"
-    >
-      <BellRing className="size-4" />
-      {status === "ios-install" ? "إزاي أفعّل الإشعارات على iPhone" : "فعّل الإشعارات"}
-    </button>
+    <div className="space-y-2">
+      <button
+        type="button"
+        onClick={onOpen}
+        className="inline-flex h-10 items-center gap-2 rounded-lg bg-h-0f6e6b px-4 text-sm font-medium text-white transition-colors hover:bg-[#0b2e2d]"
+      >
+        <BellRing className="size-4" />
+        {status === "ios-install" ? "إزاي أفعّل الإشعارات على iPhone" : "فعّل الإشعارات"}
+      </button>
+      {message ? <p className="text-[13px] text-h-b42318">{message}</p> : null}
+    </div>
   );
 }

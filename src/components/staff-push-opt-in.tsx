@@ -17,6 +17,7 @@ import {
 } from "@/lib/fcm-client";
 import {
   DENIED_STEPS,
+  DENIED_TITLE,
   PUSH_OFF_KEY,
   PUSH_SNOOZE_KEY,
   PUSH_SYNCED_AT_KEY,
@@ -25,6 +26,7 @@ import {
   detectPlatform,
   isStandalone,
   needsServerSync,
+  notificationsBlocked,
   storedPlatform,
   type PushPlatform,
 } from "@/lib/push-env";
@@ -203,11 +205,21 @@ export function StaffPushOptIn({ presentation }: { presentation: "banner" | "car
   function enable() {
     startTransition(async () => {
       setMessage(null);
+      // المتصفح قافلها: requestPermission بيرجع denied على طول من غير أي رسالة، فبنعرض الخطوات بدل ما الزرار يلف ويرجع
+      if (notificationsBlocked()) {
+        setStatus("denied");
+        setMessage(`${DENIED_TITLE}. اتبع الخطوات تحت عشان تفتحها.`);
+        return;
+      }
       try {
         const permission = await Notification.requestPermission();
         if (permission !== "granted") {
           setStatus(permission === "denied" ? "denied" : "idle");
-          if (permission === "denied") setMessage("الإشعارات لسه متقفلة. اتبع الخطوات تحت.");
+          setMessage(
+            permission === "denied"
+              ? `${DENIED_TITLE}. اتبع الخطوات تحت عشان تفتحها.`
+              : "ما اخترتش «سماح». اضغط الزرار تاني واختار «سماح» من رسالة المتصفح.",
+          );
           return;
         }
         const result = await syncToken(true);
@@ -265,10 +277,15 @@ export function StaffPushOptIn({ presentation }: { presentation: "banner" | "car
   if (presentation === "banner") {
     // في صفحة الحساب وصفحة الإشعارات الكارت موجود، فمنكررش
     if (pathname === "/profile" || pathname === "/notifications" || snoozed) return null;
-    if (status !== "idle" && status !== "ios-install") return null;
+    if (status !== "idle" && status !== "ios-install" && status !== "denied") return null;
     return (
-      <div className="no-print mb-4 flex items-center justify-between gap-3 rounded-xl bg-h-fffaeb px-3 py-2 text-[13px]">
-        {status === "idle" ? (
+      <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-h-fffaeb px-3 py-2 text-[13px]">
+        {status === "denied" ? (
+          <Link href="/profile" className="inline-flex items-center gap-2 font-medium text-h-b42318">
+            <BellOff className="size-4" />
+            {DENIED_TITLE}. إزاي أفتحها؟
+          </Link>
+        ) : status === "idle" ? (
           <button type="button" onClick={enable} disabled={pending} className="inline-flex items-center gap-2 font-medium text-warn disabled:opacity-60">
             <BellRing className="size-4" />
             {pending ? "جاري التفعيل..." : "فعّل الإشعارات عشان توصلك تنبيهات الطلبات والمستحقات"}
@@ -282,6 +299,7 @@ export function StaffPushOptIn({ presentation }: { presentation: "banner" | "car
         <button type="button" onClick={snooze} className="shrink-0 text-muted">
           إخفاء
         </button>
+        {message && status === "idle" ? <p className="w-full text-h-b42318">{message}</p> : null}
       </div>
     );
   }
@@ -333,7 +351,7 @@ export function StaffPushOptIn({ presentation }: { presentation: "banner" | "car
     return (
       <div className="space-y-3">
         <p className="inline-flex items-center gap-2 text-[14px] font-semibold text-h-b42318">
-          <BellOff className="size-4" /> الإشعارات متقفلة على الجهاز ده
+          <BellOff className="size-4" /> {DENIED_TITLE}
         </p>
         <ol className="list-decimal space-y-1 pr-5 text-[13px] leading-6 text-h-3e4948">
           {DENIED_STEPS[platform].map((step) => (
