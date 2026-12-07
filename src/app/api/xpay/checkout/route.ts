@@ -43,7 +43,7 @@ export async function POST(request: Request) {
       submitType: "SUBSCRIBE",
       externalCustomerId: state.ctx.userId,
       customerDetails: { name: state.ctx.fullName, email: state.ctx.email },
-      lineItems: [{ priceData: { currency: "EGP", unitAmount: 80_000, productData: { name: "DentKit - Monthly subscription" } }, quantity: 1 }],
+      lineItems: [{ priceData: { currency: "EGP", unitAmount: 5_000, productData: { name: "DentKit - Monthly subscription" } }, quantity: 1 }],
       metadata: { lab_id: state.ctx.lab.id, plan: candidate, months: "1" },
     }),
     cache: "no-store",

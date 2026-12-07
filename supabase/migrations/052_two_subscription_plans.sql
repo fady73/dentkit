@@ -1,4 +1,4 @@
--- DentKit now exposes two plans: trial (free) and pro (800 EGP/month).
+-- DentKit now exposes two plans: trial (free) and pro (50 EGP/month).
 begin;
 update public.labs set plan = 'pro' where plan in ('basic', 'enterprise');
 alter table public.labs drop constraint if exists labs_plan_check;

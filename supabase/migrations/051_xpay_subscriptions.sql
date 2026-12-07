@@ -40,7 +40,7 @@ declare
   v_base date;
   v_expires date;
 begin
-  if p_plan <> 'pro' or p_months <> 1 or p_amount_minor <> 80000 or p_currency <> 'EGP' then
+  if p_plan <> 'pro' or p_months <> 1 or p_amount_minor <> 5000 or p_currency <> 'EGP' then
     raise exception 'invalid subscription payment';
   end if;
 

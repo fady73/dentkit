@@ -166,7 +166,7 @@ export default async function SubscriptionPage() {
             <form action="/api/xpay/checkout" method="post">
               <input type="hidden" name="plan" value="pro" />
               <button className={buttonClass("primary")}>
-                {isPaid ? "جدّد الاشتراك — 800 جنيه" : "اشترك الآن — 800 جنيه"}
+                {isPaid ? "جدّد الاشتراك — 50 جنيه" : "اشترك الآن — 50 جنيه"}
               </button>
             </form>
             {isPaid && !expired && !cancelRequested ? (
@@ -227,7 +227,7 @@ export default async function SubscriptionPage() {
                   {current ? <Pill tone="blue">باقتك</Pill> : null}
                 </div>
                 <p className="mt-2 min-h-10 text-[13px] text-muted">
-                  {plan.key === "trial" ? "باقة مجانية للبدء" : "كل المميزات بـ 800 جنيه شهريًا"}
+                  {plan.key === "trial" ? "باقة مجانية للبدء" : "كل المميزات بـ 50 جنيه شهريًا"}
                 </p>
                 {/* المتاح دلوقتي، وتحته الحاجات الجاية مع بعض تحت عنوان واحد بدل شارة على كل سطر */}
                 <div className="mt-4 flex flex-1 flex-col gap-4 border-t border-line/80 pt-4 text-[13px] leading-5">
@@ -264,7 +264,7 @@ export default async function SubscriptionPage() {
                   {!current && plan.key === "pro" ? (
                     <form action="/api/xpay/checkout" method="post">
                       <input type="hidden" name="plan" value="pro" />
-                      <button className={clsx(buttonClass("primary", "sm"), "w-full")}>اشترك بـ 800 جنيه شهريًا</button>
+                      <button className={clsx(buttonClass("primary", "sm"), "w-full")}>اشترك بـ 50 جنيه شهريًا</button>
                     </form>
                   ) : current ? (
                     <p className="rounded-lg bg-h-ffffff px-3 py-2 text-center text-[13px] text-muted">باقتك الحالية</p>

@@ -272,7 +272,7 @@ export default async function LandingPage({
                 ) : null}
               </div>
               <p className="mt-1 min-h-10 text-[13px] leading-5 text-muted">
-                {plan.key === "trial" ? "للبدء مجانًا" : "كل المميزات بـ 800 جنيه شهريًا"}
+                {plan.key === "trial" ? "للبدء مجانًا" : "كل المميزات بـ 50 جنيه شهريًا"}
               </p>
               <div className="mt-4 flex flex-1 flex-col gap-4 border-t border-line/80 pt-4 text-[13px] leading-5">
                 <ul className="flex flex-col gap-2">
@@ -320,7 +320,7 @@ export default async function LandingPage({
                       : "border border-line bg-h-ffffff hover:bg-h-f9fafb",
                   )}
                 >
-                  {plan.key === "trial" ? "ابدأ مجانًا" : "سجّل واشترك بـ 800 جنيه"}
+                  {plan.key === "trial" ? "ابدأ مجانًا" : "سجّل واشترك بـ 50 جنيه"}
                 </Link>
               )}
             </div>
