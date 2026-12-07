@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     body: JSON.stringify({
       afterCompletion: { type: "redirect", redirect: { url: returnUrl } },
       cancelUrl,
-      submitType: "subscribe",
+      submitType: "SUBSCRIBE",
       externalCustomerId: state.ctx.userId,
       customerDetails: { name: state.ctx.fullName, email: state.ctx.email },
       lineItems: [{ priceData: { currency: "EGP", unitAmount: 80_000, productData: { name: "DentKit - Monthly subscription" } }, quantity: 1 }],
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
 
   const payload = (await response.json().catch(() => null)) as { url?: unknown } | null;
   if (!response.ok || !payload || typeof payload.url !== "string") {
-    console.error("[xpay checkout] session creation failed", response.status);
+    console.error("[xpay checkout] session creation failed", response.status, payload);
     return NextResponse.redirect(new URL("/subscription?payment=error", origin), 303);
   }
   return NextResponse.redirect(payload.url, 303);
