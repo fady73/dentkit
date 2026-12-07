@@ -274,6 +274,9 @@ export default async function LandingPage({
               <p className="mt-1 min-h-10 text-[13px] leading-5 text-muted">
                 {plan.key === "trial" ? "للبدء مجانًا" : "كل المميزات بـ 800 جنيه شهريًا + رسوم الدفع"}
               </p>
+              {plan.key === "pro" ? (
+                <p className="mt-1 text-[12px] leading-5 text-muted">مثال البطاقة: 800 + 23.08 رسوم معالجة = 823.08 جنيه. الرسوم النهائية تظهر قبل الدفع.</p>
+              ) : null}
               <div className="mt-4 flex flex-1 flex-col gap-4 border-t border-line/80 pt-4 text-[13px] leading-5">
                 <ul className="flex flex-col gap-2">
                   {planHighlights(plan)

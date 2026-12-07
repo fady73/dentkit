@@ -120,22 +120,22 @@ describe("notifyOrdersUsage (حد الطلبات)", () => {
   };
 
   it("تحت 80%: مفيش إشعار", async () => {
-    setup(7);
+    setup(3);
     await notifyOrdersUsage({ labId: LAB, access: access("trial") });
     expect(h.notifyLab).not.toHaveBeenCalled();
   });
 
   it("وصل 80%: warn للمالك بمفتاح الدورة", async () => {
-    setup(8);
+    setup(4);
     await notifyOrdersUsage({ labId: LAB, access: access("trial") });
     expect(h.notifyLab).toHaveBeenCalledTimes(1);
     const sent = h.notifyLab.mock.calls[0][0];
-    expect(sent).toMatchObject({ labId: LAB, kind: "plan_limit", params: { used: 8, limit: 10 } });
+    expect(sent).toMatchObject({ labId: LAB, kind: "plan_limit", params: { used: 4, limit: 5 } });
     expect(sent.dedupeKey).toMatch(/^plan_limit:orders:warn:\d{4}-\d{2}-\d{2}$/);
   });
 
   it("وصل الحد: full", async () => {
-    setup(10);
+    setup(5);
     await notifyOrdersUsage({ labId: LAB, access: access("trial") });
     expect(h.notifyLab.mock.calls[0][0].dedupeKey).toMatch(/^plan_limit:orders:full:/);
   });
@@ -145,7 +145,7 @@ describe("notifyOrdersUsage (حد الطلبات)", () => {
     await notifyOrdersUsage({ labId: LAB, access: access("trial"), blocked: true });
     const sent = h.notifyLab.mock.calls[0][0];
     expect(sent.dedupeKey).toMatch(/^plan_limit:orders:full:/);
-    expect(sent.params).toMatchObject({ used: 10, limit: 10, percent: 100 });
+    expect(sent.params).toMatchObject({ used: 5, limit: 5, percent: 100 });
   });
 
   it("باقة من غير حد: مفيش إشعار ولا استعلام", async () => {

@@ -52,7 +52,7 @@ describe("الباقة الفعلية", () => {
 
 describe("حدود الباقات (getLimit)", () => {
   it.each<[PlanKey, number | null, number | null]>([
-    ["trial", 10, 1],
+    ["trial", 5, 1],
     ["basic", 40, 2],
     ["pro", null, 5],
     ["enterprise", null, null],
@@ -62,10 +62,9 @@ describe("حدود الباقات (getLimit)", () => {
     expect(getLimit({ plan }, "users")).toBe(users);
   });
 
-  it("الحد بيتطابق مع migration 034", () => {
-    const sql = read("supabase/migrations/034_plans_restructure.sql");
-    expect(sql).toMatch(/'trial'[^;]*?10/s);
-    expect(sql).toMatch(/'basic'[^;]*?40/s);
+  it("حد الباقة المجانية بيتطابق مع migration 055", () => {
+    const sql = read("supabase/migrations/055_reduce_free_plan.sql");
+    expect(sql).toMatch(/v_count >= 5/);
     for (const [plan, users] of [
       ["trial", 1],
       ["basic", 2],
@@ -73,7 +72,6 @@ describe("حدود الباقات (getLimit)", () => {
     ] as const) {
       expect(getLimit(plan, "users")).toBe(users);
     }
-    expect(sql).toMatch(/plan_users_limit/);
   });
 
   it("أقل باقة حدّها أعلى", () => {
@@ -89,8 +87,8 @@ describe("الميزات (hasFeature)", () => {
   const matrix: Record<PlanKey, { yes: FeatureKey[]; no: FeatureKey[] }> = {
     // تحصيل الدفع (الإيصالات والتحويلات وتذكير الدفع) مفتوح لكل الباقات بما فيها التجربة
     trial: {
-      yes: ["payment_collection", "payment_reminders"],
-      no: ["doctor_intake", "lab_public_page", "doctor_order_details", "doctor_push", "lab_notifications", "expenses", "profit_per_item"],
+      yes: [],
+      no: ["payment_collection", "payment_reminders", "doctor_intake", "lab_public_page", "doctor_order_details", "doctor_push", "lab_notifications", "expenses", "profit_per_item"],
     },
     basic: {
       yes: [
@@ -142,8 +140,8 @@ describe("الميزات (hasFeature)", () => {
   it("minPlanFor", () => {
     expect(minPlanFor("doctor_intake")).toBe("basic");
     expect(minPlanFor("lab_public_page")).toBe("basic");
-    expect(minPlanFor("payment_collection")).toBe("trial");
-    expect(minPlanFor("payment_reminders")).toBe("trial");
+    expect(minPlanFor("payment_collection")).toBe("basic");
+    expect(minPlanFor("payment_reminders")).toBe("basic");
     expect(minPlanFor("expenses")).toBe("pro");
     expect(minPlanFor("profit_per_item")).toBe("enterprise");
   });
@@ -158,7 +156,7 @@ describe("الميزات (hasFeature)", () => {
 
 describe("أسماء ومفاتيح قديمة", () => {
   it("الأسماء المعروضة", () => {
-    expect(PLAN_KEYS.map(planName)).toEqual(["تجربة", "أساسي", "احترافي", "مؤسسات"]);
+    expect(PLAN_KEYS.map(planName)).toEqual(["مجانية", "أساسي", "احترافي", "مؤسسات"]);
   });
 
   it("المفاتيح القديمة بتتحوّل (starter→trial, small→basic, lab→pro)", () => {

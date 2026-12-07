@@ -190,6 +190,10 @@ export default async function SubscriptionPage() {
             ) : null}
           </div>
         </div>
+        <div className="border-t border-line bg-h-f8f9fc px-6 py-4 text-[13px] leading-6 text-muted">
+          <span className="font-semibold text-foreground">توضيح السعر: </span>
+          الاشتراك 800 جنيه. رسوم معالجة XPay يضيفها مزود الدفع وتظهر قبل التأكيد؛ مثال رسوم البطاقة الحالية 23.08 جنيه، فيكون الإجمالي 823.08 جنيه. قد تختلف الرسوم حسب وسيلة الدفع.
+        </div>
       </Card>
 
       <Card className="border-transparent p-6">
@@ -270,6 +274,9 @@ export default async function SubscriptionPage() {
                     <p className="rounded-lg bg-h-ffffff px-3 py-2 text-center text-[13px] text-muted">باقتك الحالية</p>
                   ) : null}
                 </div>
+                {plan.key === "pro" ? (
+                  <p className="mt-3 text-center text-[12px] leading-5 text-muted">مثال البطاقة: 800 + 23.08 رسوم = 823.08 جنيه. الرسوم النهائية تظهر قبل الدفع.</p>
+                ) : null}
               </Card>
             );
           })}

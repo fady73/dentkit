@@ -88,16 +88,13 @@ export type Plan = {
 export const PLANS: readonly Plan[] = [
   {
     key: "trial",
-    name: "تجربة",
-    tagline: "لمعمل بيجرّب ينظّم شغله",
-    limits: { orders_per_month: 10, users: 1 },
-    // تحصيل الدفع (الإيصالات والتحويلات وتذكير الدفع) مفتوح لكل الباقات بما فيها التجربة
-    features: ["payment_collection", "payment_reminders"],
+    name: "مجانية",
+    tagline: "لتجربة إدارة الطلبات الأساسية فقط",
+    limits: { orders_per_month: 5, users: 1 },
+    features: [],
     core: [
-      "الطلبات بخريطة الأسنان والحالات",
-      "الدكاترة وأنواع الشغل",
-      "الفاتورة والطباعة",
-      "لينك الدكتور: عرض الحساب والطلبات",
+      "إضافة وإدارة الطلبات",
+      "إدارة الدكاترة وأنواع الشغل",
     ],
   },
   {
@@ -107,6 +104,8 @@ export const PLANS: readonly Plan[] = [
     limits: { orders_per_month: 40, users: 2 },
     // صفحة المعمل العامة: نفس باقة استقبال الطلبات زي ما كانت. لازم تطابق plan_allows_lab_page في migration 044
     features: [
+      "payment_collection",
+      "payment_reminders",
       "doctor_intake",
       "lab_public_page",
       "doctor_order_details",
@@ -141,8 +140,6 @@ export const PLANS: readonly Plan[] = [
 // مفتوحة لكل الباقات ومتتقفلش، عشان محدش يخسر حاجة بيستخدمها
 export const OPEN_TO_ALL: readonly string[] = [
   "بلّغ الدكتور على واتساب",
-  "صفحات المدفوعات والمستحقات",
-  "السعر الخاص لكل دكتور",
   "تصدير CSV",
 ];
 
