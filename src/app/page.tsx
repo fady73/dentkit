@@ -255,7 +255,7 @@ export default async function LandingPage({
           ابدأ بباقة التجربة، وارتقي لما معملك يكبر. اختار الباقة المناسبة لحجم معملك.
         </p>
         <div className="mt-10 grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {PLANS.map((plan) => (
+          {PLANS.filter((plan) => plan.key === "trial" || plan.key === "pro").map((plan) => (
             <div
               key={plan.key}
               className={clsx(
@@ -264,14 +264,16 @@ export default async function LandingPage({
               )}
             >
               <div className="flex min-h-7 items-center justify-between gap-2">
-                <h3 className="text-lg font-semibold">{plan.name}</h3>
+                <h3 className="text-lg font-semibold">{plan.key === "trial" ? "مجانية" : "الباقة المدفوعة"}</h3>
                 {plan.key === "pro" ? (
                   <span className="shrink-0 rounded-full bg-brand px-2.5 py-1 text-[11px] font-medium text-white">
                     الأكثر اختياراً
                   </span>
                 ) : null}
               </div>
-              <p className="mt-1 min-h-10 text-[13px] leading-5 text-muted">{plan.tagline}</p>
+              <p className="mt-1 min-h-10 text-[13px] leading-5 text-muted">
+                {plan.key === "trial" ? "للبدء مجانًا" : "كل المميزات بـ 800 جنيه شهريًا"}
+              </p>
               <div className="mt-4 flex flex-1 flex-col gap-4 border-t border-line/80 pt-4 text-[13px] leading-5">
                 <ul className="flex flex-col gap-2">
                   {planHighlights(plan)
@@ -318,7 +320,7 @@ export default async function LandingPage({
                       : "border border-line bg-h-ffffff hover:bg-h-f9fafb",
                   )}
                 >
-                  {plan.key === "trial" ? "ابدأ بالتجربة" : "سجّل واطلب الترقية"}
+                  {plan.key === "trial" ? "ابدأ مجانًا" : "سجّل واشترك بـ 800 جنيه"}
                 </Link>
               )}
             </div>
@@ -336,7 +338,7 @@ export default async function LandingPage({
             <thead>
               <tr className="bg-h-f1f3ff/60 text-start">
                 <th className="px-4 py-3 text-start font-semibold">الميزة</th>
-                {PLANS.map((plan) => (
+                {PLANS.filter((plan) => plan.key === "trial" || plan.key === "pro").map((plan) => (
                   <th key={plan.key} className="px-4 py-3 text-center font-semibold">
                     {plan.name}
                   </th>
@@ -347,7 +349,7 @@ export default async function LandingPage({
               {COMPARE_ROWS.map((feature) => (
                 <tr key={feature} className="border-t border-line">
                   <td className="px-4 py-3 font-medium">{FEATURE_LABELS[feature]}</td>
-                  {PLANS.map((plan) => (
+                  {PLANS.filter((plan) => plan.key === "trial" || plan.key === "pro").map((plan) => (
                     <td key={plan.key} className="px-4 py-3 text-center">
                       {featuresOf(plan.key).has(feature) ? (
                         <Check size={16} className="mx-auto text-brand" aria-label="متاحة" />

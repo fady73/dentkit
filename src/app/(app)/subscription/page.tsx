@@ -1,4 +1,4 @@
-import { CalendarCheck, CalendarClock, Check, CreditCard, Crown, Hourglass, MessageCircle, RefreshCw } from "lucide-react";
+import { CalendarCheck, CalendarClock, Check, CreditCard, Crown, Hourglass, RefreshCw } from "lucide-react";
 import clsx from "clsx";
 import { Banner, Card, Pill, buttonClass } from "@/components/ui";
 import { ConfirmDelete } from "@/components/confirm-delete";
@@ -7,7 +7,6 @@ import { createClient } from "@/lib/supabase/server";
 import { activeUsersCount, accessFrom, ordersThisCycle } from "@/lib/plan-access";
 import { OPEN_TO_ALL, PLANS, getLimit, normalizePlanKey, planHighlights, planName, type PlanKey } from "@/lib/plans";
 import { cairoToday, formatDateAr } from "@/lib/domain/dates";
-import { renewLink as buildRenewLink, upgradeLink } from "@/lib/plan-upgrade";
 import { NOUNS, formatCount } from "@/lib/domain/arabic";
 import { ORDER_COUNT_MEANING } from "@/lib/domain/order-counts";
 import { getOrderCounts } from "@/lib/order-counts";
@@ -55,7 +54,6 @@ export default async function SubscriptionPage() {
   const ordersLimit = getLimit(access, "orders_per_month");
   const usersLimit = getLimit(access, "users");
 
-  const renewLink = buildRenewLink({ labName: ctx.lab.name, current: bookedPlan });
 
   const status = !isPaid
     ? { label: "تجربة", tone: "gray" as const }
@@ -165,10 +163,12 @@ export default async function SubscriptionPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <a href={renewLink} target="_blank" rel="noreferrer" className={buttonClass("primary")}>
-              <MessageCircle size={18} />
-              {isPaid ? "جدّد الاشتراك" : "كلّمنا"}
-            </a>
+            <form action="/api/xpay/checkout" method="post">
+              <input type="hidden" name="plan" value="pro" />
+              <button className={buttonClass("primary")}>
+                {isPaid ? "جدّد الاشتراك — 800 جنيه" : "اشترك الآن — 800 جنيه"}
+              </button>
+            </form>
             {isPaid && !expired && !cancelRequested ? (
               <ConfirmDelete
                 action={cancelRenewal}
@@ -212,9 +212,8 @@ export default async function SubscriptionPage() {
       <div>
         <h2 className="mb-3 text-lg font-semibold">الباقات المتاحة</h2>
         <div className="grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {PLANS.map((plan) => {
+          {PLANS.filter((plan) => plan.key === "trial" || plan.key === "pro").map((plan) => {
             const current = plan.key === access.plan;
-            const link = upgradeLink({ labName: ctx.lab.name, current: access.plan, target: plan.key });
             return (
               <Card
                 key={plan.key}
@@ -227,7 +226,9 @@ export default async function SubscriptionPage() {
                   <h3 className="text-lg font-semibold">{plan.name}</h3>
                   {current ? <Pill tone="blue">باقتك</Pill> : null}
                 </div>
-                <p className="mt-2 min-h-10 text-[13px] text-muted">{plan.tagline}</p>
+                <p className="mt-2 min-h-10 text-[13px] text-muted">
+                  {plan.key === "trial" ? "باقة مجانية للبدء" : "كل المميزات بـ 800 جنيه شهريًا"}
+                </p>
                 {/* المتاح دلوقتي، وتحته الحاجات الجاية مع بعض تحت عنوان واحد بدل شارة على كل سطر */}
                 <div className="mt-4 flex flex-1 flex-col gap-4 border-t border-line/80 pt-4 text-[13px] leading-5">
                   <ul className="flex flex-col gap-2">
@@ -260,11 +261,11 @@ export default async function SubscriptionPage() {
                   ) : null}
                 </div>
                 <div className="mt-5">
-                  {!current ? (
-                    <a href={link} target="_blank" rel="noreferrer" className={clsx(buttonClass("secondary", "sm"), "w-full")}>
-                      <MessageCircle size={16} />
-                      {plan.contact ? "تواصل معانا" : "اطلب الترقية"}
-                    </a>
+                  {!current && plan.key === "pro" ? (
+                    <form action="/api/xpay/checkout" method="post">
+                      <input type="hidden" name="plan" value="pro" />
+                      <button className={clsx(buttonClass("primary", "sm"), "w-full")}>اشترك بـ 800 جنيه شهريًا</button>
+                    </form>
                   ) : current ? (
                     <p className="rounded-lg bg-h-ffffff px-3 py-2 text-center text-[13px] text-muted">باقتك الحالية</p>
                   ) : null}
