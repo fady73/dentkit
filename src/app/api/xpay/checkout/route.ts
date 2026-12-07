@@ -44,7 +44,7 @@ export async function POST(request: Request) {
       externalCustomerId: state.ctx.userId,
       customerDetails: { name: state.ctx.fullName, email: state.ctx.email },
       lineItems: [{ priceData: { currency: "EGP", unitAmount: 80_000, productData: { name: "DentKit - Monthly subscription" } }, quantity: 1 }],
-      feeConfig: { feesPassThrough: true },
+      feeConfig: { feesPassThrough: true, vatCollectionEnabled: false },
       metadata: { lab_id: state.ctx.lab.id, plan: candidate, months: "1" },
     }),
     cache: "no-store",
