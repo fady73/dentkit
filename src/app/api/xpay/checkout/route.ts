@@ -26,7 +26,9 @@ export async function POST(request: Request) {
     return NextResponse.redirect(new URL("/subscription?payment=unavailable", origin), 303);
   }
 
-  const returnUrl = new URL("/subscription/complete/{CHECKOUT_SESSION_ID}", origin).toString();
+  // XPay replaces this literal placeholder server-side. URL() would percent-encode
+  // its braces and prevent that replacement.
+  const returnUrl = `${origin.replace(/\/$/, "")}/subscription/complete/{CHECKOUT_SESSION_ID}`;
   const cancelUrl = new URL("/subscription?payment=cancelled", origin).toString();
   const response = await fetch("https://api.xpay.app/checkout/sessions", {
     method: "POST",
