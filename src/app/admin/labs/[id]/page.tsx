@@ -168,12 +168,8 @@ export default async function AdminLabPage({
         </p>
         <form action={activatePlan} className="mt-4 flex flex-wrap items-center gap-2">
           <input type="hidden" name="lab_id" value={lab.id} />
-          <select name="plan" defaultValue={bookedPlan === "trial" ? "basic" : bookedPlan} className={selectClass}>
-            {PLANS.filter((p) => p.key !== "trial").map((p) => (
-              <option key={p.key} value={p.key}>
-                {p.name}
-              </option>
-            ))}
+          <select name="plan" defaultValue="pro" className={selectClass}>
+            <option value="pro">احترافي</option>
           </select>
           <select name="months" defaultValue="1" className={selectClass}>
             <option value="1">شهر</option>

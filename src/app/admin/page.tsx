@@ -79,7 +79,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     return { lab, bookedPlan, effective, stat, activity, active };
   });
 
-  const perPlan = PLANS.map((plan) => ({
+  const perPlan = PLANS.filter((plan) => plan.key === "trial" || plan.key === "pro").map((plan) => ({
     plan,
     count: rows.filter((r) => r.effective.plan === plan.key).length,
   }));

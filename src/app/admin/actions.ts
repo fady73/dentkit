@@ -42,7 +42,9 @@ export async function activatePlan(formData: FormData): Promise<void> {
   const labId = text(formData, "lab_id");
   const plan = text(formData, "plan");
   const months = Number(text(formData, "months"));
-  if (!UUID.test(labId) || !isPlanKey(plan) || plan === "trial" || !MONTHS.includes(months)) return;
+  // المنصة تعرض الآن باقتين فقط: مجانية واحترافي. أي قيمة قديمة (basic/enterprise)
+  // سترفضها قاعدة البيانات بعد migration 052، لذلك لا نسمح بها حتى لو وصل الفورم يدويًا.
+  if (!UUID.test(labId) || plan !== "pro" || !MONTHS.includes(months)) return;
   const back = `/admin/labs/${labId}`;
 
   const { data: lab } = await admin.db
