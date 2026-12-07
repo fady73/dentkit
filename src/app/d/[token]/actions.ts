@@ -158,7 +158,7 @@ export async function submitDoctorOrder(_prev: DoctorOrderState, formData: FormD
 
 // ============ إيصال دفع من الدكتور ============
 // الدكتور بيحوّل (إنستاباي، فودافون كاش، تحويل بنكي، أو طريقة تانية باسم يكتبه) وبيرفع صورة الإيصال.
-// صاحب المعمل بيأكد من صفحة التحويلات. تحصيل الدفع مفتوح لكل الباقات.
+// صاحب المعمل بيأكد من صفحة التحويلات. تحصيل الدفع في الباقة المدفوعة بس.
 const PROOF_MAX_BYTES = 5 * 1024 * 1024;
 const PROOF_EXTENSIONS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 const CLAIM_HOUR_LIMIT = 5;
@@ -167,6 +167,7 @@ export async function submitPaymentClaim(_prev: ActionState, formData: FormData)
   const token = text(formData, "token");
   const doctor = await resolveDoctorLink(token);
   if (!doctor) return fail("الرابط مش صالح.");
+  if (!hasFeature(doctor.access, "payment_collection")) return fail("الدفع من الرابط مش متاح في باقة المعمل الحالية. كلّم المعمل.");
 
   const amountParsed = parsePriceInput(text(formData, "amount"));
   if (!amountParsed.ok || amountParsed.value == null || amountParsed.value <= 0) {

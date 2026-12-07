@@ -58,28 +58,13 @@ export function NavigationProgress() {
 
     const onPop = () => begin(window.location.href);
 
-    const originalPush = history.pushState.bind(history);
-    const originalReplace = history.replaceState.bind(history);
-    const readHistoryUrl = (url: string | URL | null | undefined) => {
-      if (typeof url === "string" && url) begin(url);
-      else if (url instanceof URL) begin(url.href);
-    };
-    history.pushState = (data, unused, url) => {
-      readHistoryUrl(url);
-      return originalPush(data, unused, url);
-    };
-    history.replaceState = (data, unused, url) => {
-      readHistoryUrl(url);
-      return originalReplace(data, unused, url);
-    };
-
+    // مش بنلفّ history.pushState: Next بيناديها من useInsertionEffect بعد ما التنقل يخلص،
+    // وأي setState جوّاها بيرمي "useInsertionEffect must not schedule updates". بداية التنقل بتيجي من الضغط وزرار الرجوع.
     document.addEventListener("click", onClick);
     window.addEventListener("popstate", onPop);
     return () => {
       document.removeEventListener("click", onClick);
       window.removeEventListener("popstate", onPop);
-      history.pushState = originalPush;
-      history.replaceState = originalReplace;
       clearTimers();
     };
   }, []);

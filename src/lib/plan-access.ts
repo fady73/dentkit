@@ -8,6 +8,7 @@ import {
   effectivePlan,
   hasFeature,
   minPlanFor,
+  purchasablePlan,
   normalizePlanKey,
   planName,
   type EffectivePlan,
@@ -78,13 +79,13 @@ export async function activeUsersCount(supabase: SupabaseClient): Promise<number
   return count ?? 0;
 }
 
-export const UPGRADE_HINT = "اطلب الترقية من صفحة الاشتراك وهنفعّلهالك.";
+export const UPGRADE_HINT = "رقّي باقتك وادفع أونلاين من صفحة الاشتراك.";
 
 // فرض الميزة على السيرفر (server actions و routes): بترجّع رسالة لو باقة المعمل مش بتفتح الميزة، وإلا null.
 export async function featureBlockedMessage(labId: string, feature: FeatureKey): Promise<string | null> {
   const access = await getLabAccess(labId);
   if (hasFeature(access, feature)) return null;
-  return `${FEATURE_LABELS[feature]} متاحة في باقة ${planName(minPlanFor(feature))}. ${UPGRADE_HINT}`;
+  return `${FEATURE_LABELS[feature]} متاحة في باقة ${planName(purchasablePlan(minPlanFor(feature)))}. ${UPGRADE_HINT}`;
 }
 
 // أخطاء الحدود اللي بيرميها الـ trigger في الداتابيز

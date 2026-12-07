@@ -221,7 +221,11 @@ export default async function SettingsPage({
       </SubmitForm>
     ),
 
-    payments: (
+    payments: !hasFeature(access, "payment_collection") ? (
+      <div className="p-6">
+        <FeatureLock feature="payment_collection" labName={lab.name} current={access.plan} isOwner />
+      </div>
+    ) : (
       <SubmitForm action={savePaymentMethods} submitLabel="حفظ طرق الدفع" className="space-y-4 p-6">
         <p className="text-[13px] leading-relaxed text-muted">
           فعّل الطرق اللي بتستقبل بيها الدفع. الدكتور بيشوفها في حسابه وبيرفع إيصال التحويل، وانت بتأكده من صفحة

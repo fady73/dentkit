@@ -6,6 +6,7 @@ import { buttonClass, Field, inputClass } from "@/components/ui";
 import { changeTechnicianPassword, createTechnician } from "@/app/(app)/users/actions";
 import { generatePassword } from "@/lib/password-gen";
 import { technicianWhatsAppText, whatsAppShareLink } from "@/lib/team-ui";
+import { UpgradeLink } from "@/components/upgrade-link";
 
 // الباسورد بيفضل في ذاكرة المتصفح بس لحد ما المالك يقفل الكارت. السيرفر مبيرجّعوش.
 
@@ -154,9 +155,9 @@ export function CreateTechnicianForm({ labName, upgradeHref }: { labName: string
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-h-fda29b bg-h-fef3f2 px-3 py-2 text-sm text-danger">
           <span>{error.message}</span>
           {error.code === "limit" && upgradeHref ? (
-            <a href={upgradeHref} target="_blank" rel="noreferrer" className={buttonClass("primary", "sm")}>
-              اطلب الترقية
-            </a>
+            <UpgradeLink href={upgradeHref} className={buttonClass("primary", "sm")}>
+              رقّي الآن
+            </UpgradeLink>
           ) : null}
         </div>
       ) : null}

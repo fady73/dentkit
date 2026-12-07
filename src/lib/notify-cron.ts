@@ -6,6 +6,7 @@ import { cairoToday } from "@/lib/domain/dates";
 import { receivableStatus } from "@/lib/domain/receivables";
 import { loadDoctorBalances } from "@/lib/balances";
 import { dispatchPending, notifyLab } from "@/lib/notify";
+import { labHasFeature } from "@/lib/push";
 import type { DispatchSummary, NotifyInput } from "@/lib/notify-core";
 import {
   cairoHour,
@@ -208,7 +209,13 @@ export async function runScheduledNotifications(options: { tasks?: readonly Cron
   if (tasks.includes("digest")) {
     try {
       const settings = await loadSettings(admin);
-      const dueLabIds = new Set(labs.filter((lab) => digestIsDue(dueSettingsOf(settings.get(lab.id)), hour)).map((lab) => lab.id));
+      // الملخص اليومي للباقة المدفوعة بس
+      const dueLabIds = new Set(
+        labs
+          .filter((lab) => labHasFeature(lab.plan, lab.plan_expires_at, "daily_summary"))
+          .filter((lab) => digestIsDue(dueSettingsOf(settings.get(lab.id)), hour))
+          .map((lab) => lab.id),
+      );
       if (dueLabIds.size > 0) {
         const orders = (await loadOrders(admin, "due", today, now)).filter((o) => dueLabIds.has(o.lab_id));
         const ordersByLab = groupBy(orders, (o) => o.lab_id);

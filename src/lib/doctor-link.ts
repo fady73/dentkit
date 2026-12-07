@@ -5,6 +5,7 @@ import { accessFrom, type LabAccess } from "@/lib/plan-access";
 import { getAppUrl } from "@/lib/origin";
 import { loadDoctorBalances } from "@/lib/balances";
 import { CLAIM_METHODS, type ClaimMethod } from "@/lib/domain/payment-claims";
+import { hasFeature } from "@/lib/plans";
 import { isLabSuspended } from "@/lib/lab-status";
 
 const TOKEN = /^[A-Za-z0-9]{32,128}$/;
@@ -20,7 +21,7 @@ export type DoctorLink = {
   doctorNumber: number | null;
   labName: string;
   labPhone: string | null;
-  /** طرق الدفع اللي المعمل مفعّلها (تحصيل الدفع مفتوح لكل الباقات) */
+  /** طرق الدفع اللي المعمل مفعّلها. فاضية لو باقة المعمل مش فيها تحصيل الدفع */
   paymentMethods: DoctorPayMethod[];
   /** تعليمات المعمل العامة للدفع (050)، بتظهر فوق أزرار الدفع. null لو مفيش. */
   paymentInstructions: string | null;
@@ -66,12 +67,13 @@ export const resolveDoctorLink = cache(async (token: string): Promise<DoctorLink
   // المعمل الموقوف: لينك الدكتور بيبقى مش شغّال لحد ما الإيقاف يتفك
   if (suspended) return null;
   // الترتيب ثابت (إنستاباي، فودافون كاش، تحويل بنكي، أخرى)، وأي نوع غير معروف بيتشال
-  const rows = methodsResult.error ? [] : (methodsResult.data ?? []);
+  const access = accessFrom(planResult.data?.plan, planResult.data?.plan_expires_at);
+  const canCollect = hasFeature(access, "payment_collection");
+  const rows = methodsResult.error || !canCollect ? [] : (methodsResult.data ?? []);
   const paymentMethods: DoctorPayMethod[] = CLAIM_METHODS.flatMap((kind) => {
     const row = rows.find((method) => method.kind === kind);
     return row ? [{ kind, handle: String(row.handle), accountName: (row.account_name as string | null) ?? null }] : [];
   });
-  const access = accessFrom(planResult.data?.plan, planResult.data?.plan_expires_at);
   return {
     token,
     doctorId: doctor.id,
@@ -82,7 +84,7 @@ export const resolveDoctorLink = cache(async (token: string): Promise<DoctorLink
     labName: labResult.data?.name ?? "",
     labPhone: labResult.data?.phone ?? null,
     paymentMethods,
-    paymentInstructions: instructionsResult.error
+    paymentInstructions: instructionsResult.error || !canCollect
       ? null
       : ((instructionsResult.data as { payment_instructions?: string | null } | null)?.payment_instructions?.trim() || null),
     access,

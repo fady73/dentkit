@@ -1,9 +1,10 @@
-import { MessageCircle } from "lucide-react";
+import { CreditCard } from "lucide-react";
 import { Banner, buttonClass } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getLabAccess, ordersThisCycle } from "@/lib/plan-access";
 import { getLimit, nextPlanWithMoreOf, ordersLimitState, planName } from "@/lib/plans";
 import { renewLink, upgradeLink } from "@/lib/plan-upgrade";
+import { UpgradeLink } from "@/components/upgrade-link";
 
 // تنبيه في الصفحة الرئيسية: الاشتراك انتهى، أو الطلبات وصلت 80% من حد الباقة (تنبيه هادي)،
 // أو وصلت الحد فعلًا (رسالة واضحة + زرار ترقية). الشغل مش بيتوقف قبل الحد الفعلي.
@@ -50,10 +51,10 @@ export async function PlanBanner({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span>{message}</span>
         {isOwner && href ? (
-          <a href={href} target="_blank" rel="noreferrer" className={buttonClass("primary", "sm")}>
-            <MessageCircle size={16} />
-            {access.expired ? "جدّد الاشتراك" : "اطلب الترقية"}
-          </a>
+          <UpgradeLink href={href} className={buttonClass("primary", "sm")}>
+            <CreditCard size={16} />
+            {access.expired ? "جدّد الاشتراك" : "رقّي الآن"}
+          </UpgradeLink>
         ) : !isOwner ? (
           <span className="text-[13px]">كلّم صاحب المعمل عشان يرقّي الباقة.</span>
         ) : null}

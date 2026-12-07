@@ -282,3 +282,11 @@ export function billingCycle(anchorIso: string, today: string): { start: string;
   const daysLeft = Math.round((Date.parse(end) - Date.parse(today)) / day);
   return { start, end, daysLeft };
 }
+
+/**
+ * الباقة اللي العميل يقدر يشتريها فعلًا عشان يوصل للباقة دي. من migration 052 الداتابيز فيها trial و pro بس،
+ * فـ"أساسي" بقت جزء من "احترافي". مؤسسات بتفضل زي ما هي (تواصل). استخدمها في أي زرار أو نص ترقية.
+ */
+export function purchasablePlan(target: PlanKey): PlanKey {
+  return target === "basic" ? "pro" : target;
+}

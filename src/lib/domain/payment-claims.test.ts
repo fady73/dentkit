@@ -209,14 +209,10 @@ describe("صفحة التحويلات: للمالك بس ومفتوحة لكل �
     expect(actions).toMatch(/rejectPaymentClaim[\s\S]*?ctx\.role !== "owner"/);
   });
 
-  it("تحصيل الدفع مفتوح لكل الباقات في الإعدادات ولينك الدكتور", () => {
-    for (const file of [
-      "src/app/(app)/settings/actions.ts",
-      "src/lib/doctor-link.ts",
-      "src/app/d/[token]/actions.ts",
-    ]) {
-      expect(read(file), file).not.toMatch(/featureBlockedMessage\([^)]*"payment_collection"|hasFeature\([^)]*"payment_collection"/);
-    }
-    expect(read("src/app/(app)/settings/page.tsx")).not.toMatch(/feature="payment_collection"|"payment_collection"/);
+  it("تحصيل الدفع مقفول على السيرفر في الإعدادات ولينك الدكتور", () => {
+    expect(read("src/app/(app)/settings/actions.ts")).toMatch(/featureBlockedMessage\(ctx\.lab\.id, "payment_collection"\)/);
+    expect(read("src/lib/doctor-link.ts")).toMatch(/hasFeature\(access, "payment_collection"\)/);
+    expect(read("src/app/d/[token]/actions.ts")).toMatch(/hasFeature\(doctor\.access, "payment_collection"\)/);
+    expect(read("src/app/(app)/settings/page.tsx")).toMatch(/feature="payment_collection"/);
   });
 });

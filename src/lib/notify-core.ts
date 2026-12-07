@@ -120,8 +120,8 @@ export const MAX_ATTEMPTS = 3;
 export const RETRY_DELAYS_SECONDS = [60, 300] as const;
 /** الإشعارات الخاصة بالاشتراك والحساب بتتبعت حتى لو المعمل موقوف أو الباقة منتهية */
 export const ALWAYS_PUSH_KINDS: readonly string[] = ["plan_limit", "subscription_expiring", "lab_suspended"];
-/** لو بقى فيه ميزة في الباقات بتفتح إشعارات الطاقم حطها هنا. دلوقتي مفيش (doctor_push للدكاترة بس)، فالطاقم مفتوح لكل الباقات. */
-export const STAFF_PUSH_FEATURE: string | null = null;
+/** ميزة الباقة اللي بتفتح إشعارات الطاقم (push). إشعارات الاشتراك (ALWAYS_PUSH_KINDS) بتتبعت في كل الباقات. */
+export const STAFF_PUSH_FEATURE: string | null = "lab_notifications";
 
 export type NotificationRow = {
   id: string;

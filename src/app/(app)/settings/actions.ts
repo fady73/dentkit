@@ -42,11 +42,13 @@ export async function saveLab(_prev: ActionState, formData: FormData): Promise<A
   return { ok: "اتحفظت بيانات المعمل." };
 }
 
-// طرق استقبال الدفع (lab_payment_methods): كل طريقة ليها سويتش تفعيل وبياناتها. تحصيل الدفع مفتوح لكل الباقات.
+// طرق استقبال الدفع (lab_payment_methods): كل طريقة ليها سويتش تفعيل وبياناتها. تحصيل الدفع في الباقة المدفوعة بس.
 // القفل بيحتفظ بالبيانات (is_active=false) عشان ترجع بضغطة. الدكتور بيشوف الطرق المفعّلة بس.
 export async function savePaymentMethods(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const ctx = await requireSession();
   if (ctx.role !== "owner") return fail("الإعدادات لصاحب المعمل بس.");
+  const blocked = await featureBlockedMessage(ctx.lab.id, "payment_collection");
+  if (blocked) return fail(blocked);
   const supabase = await createClient();
 
   const rows: { lab_id: string; kind: ClaimMethod; handle: string; account_name: string | null; is_active: boolean }[] = [];

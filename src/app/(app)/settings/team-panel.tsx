@@ -5,8 +5,9 @@ import { requireOwner } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { hasAdminKey } from "@/lib/supabase/admin";
 import { activeUsersCount, getLabAccess } from "@/lib/plan-access";
-import { getLimit, nextPlanWithMoreOf, planName } from "@/lib/plans";
+import { getLimit, nextPlanWithMoreOf, planName, purchasablePlan } from "@/lib/plans";
 import { upgradeLink } from "@/lib/plan-upgrade";
+import { UpgradeLink } from "@/components/upgrade-link";
 import type { TeamMember } from "@/lib/team-service";
 import type { TeamFlash } from "@/lib/team-ui";
 import { activateTechnician, removeTechnician, suspendTechnician } from "../users/actions";
@@ -52,7 +53,8 @@ export async function TeamPanel({ flash }: { flash?: TeamFlash }) {
 
   const limit = getLimit(access, "users");
   const full = limit !== null && used >= limit;
-  const upgradeTarget = nextPlanWithMoreOf(access, "users");
+  const nextUsersPlan = nextPlanWithMoreOf(access, "users");
+  const upgradeTarget = nextUsersPlan ? purchasablePlan(nextUsersPlan) : null;
   const upgradeHref = upgradeTarget
     ? upgradeLink({ labName: ctx.lab.name, current: access.plan, target: upgradeTarget, feature: "technician_roles" })
     : null;
@@ -71,9 +73,9 @@ export async function TeamPanel({ flash }: { flash?: TeamFlash }) {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span>{flash === "limit" ? limitText : notice.text}</span>
             {flash === "limit" && upgradeHref ? (
-              <a href={upgradeHref} target="_blank" rel="noreferrer" className={buttonClass("primary", "sm")}>
-                اطلب الترقية
-              </a>
+              <UpgradeLink href={upgradeHref} className={buttonClass("primary", "sm")}>
+                رقّي الآن
+              </UpgradeLink>
             ) : null}
           </div>
         </Banner>
@@ -87,9 +89,9 @@ export async function TeamPanel({ flash }: { flash?: TeamFlash }) {
               {upgradeTarget ? ` إضافة فنيين أكتر متاحة في باقة ${planName(upgradeTarget)}.` : ""}
             </span>
             {upgradeHref ? (
-              <a href={upgradeHref} target="_blank" rel="noreferrer" className={buttonClass("primary", "sm")}>
-                اطلب الترقية
-              </a>
+              <UpgradeLink href={upgradeHref} className={buttonClass("primary", "sm")}>
+                رقّي الآن
+              </UpgradeLink>
             ) : null}
           </div>
         </Banner>
