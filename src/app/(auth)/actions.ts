@@ -46,6 +46,7 @@ export async function signUp(_prev: SignupState, formData: FormData): Promise<Si
   const password = String(formData.get("password") ?? "");
   const confirm = String(formData.get("confirm") ?? "");
   const terms = formData.get("terms") === "on";
+  const next = safeNext(text(formData, "next"));
 
   const fieldErrors: Record<string, string> = {};
   if (labName.length < 2) fieldErrors.lab_name = "اكتب اسم المعمل.";
@@ -64,7 +65,7 @@ export async function signUp(_prev: SignupState, formData: FormData): Promise<Si
     password,
     options: {
       data: { lab_name: labName, full_name: fullName, governorate, city, phone },
-      emailRedirectTo: `${base}/auth/callback?next=/today`,
+      emailRedirectTo: `${base}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   });
 
@@ -101,7 +102,7 @@ export async function signUp(_prev: SignupState, formData: FormData): Promise<Si
     return { fieldErrors: { email: "البريد ده مسجل قبل كده." } };
   }
 
-  if (data.session) redirect("/today");
+  if (data.session) redirect(next);
 
   return { ok: `بعتنا رابط تأكيد على ${email}. افتحه عشان تدخل على معملك.` };
 }

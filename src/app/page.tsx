@@ -12,20 +12,23 @@ import {
   Wallet,
 } from "lucide-react";
 import { LandingMenu } from "@/components/landing-menu";
-import { COMING_SOON_FEATURES, FEATURE_LABELS, OPEN_TO_ALL, PLANS, featuresOf, planHighlights } from "@/lib/plans";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { FEATURE_LABELS, OPEN_TO_ALL, PLANS, featuresOf, planHighlights } from "@/lib/plans";
 import { CONTACT_WHATSAPP } from "@/lib/plan-upgrade";
 import { whatsAppLink } from "@/lib/domain/phone";
 
 // مقارنة مميزات بس (من غير أسعار ولا منافسين)
 const COMPARE_ROWS = [
+  "payment_collection",
+  "payment_reminders",
   "doctor_intake",
   "lab_public_page",
   "doctor_order_details",
   "doctor_push",
+  "lab_notifications",
+  "daily_summary",
   "expenses",
   "net_profit",
-  "profit_per_item",
-  "profit_per_doctor",
 ] as const;
 
 export const metadata = {
@@ -88,7 +91,7 @@ const FAQ = [
   },
   {
     q: "باقة التجربة بتعمل إيه بالظبط؟",
-    a: "10 طلبات كل 30 يوم، ومستخدم واحد (صاحب المعمل)، وعرض الحساب والطلبات للدكتور. استقبال الطلبات من الدكتور وتفاصيل الطلب والتحصيل والإشعارات والمصروفات بتتفتح في الباقات الأعلى. لما توصل 10 طلبات في الـ30 يوم، مش هتقدر تضيف طلب جديد لحد ما الفترة تتجدد أو لحد ما ترقّي. الفترة بتبدأ من يوم تسجيلك وبتتكرر كل 30 يوم.",
+    a: "5 طلبات كل 30 يوم، ومستخدم واحد (صاحب المعمل). استقبال الطلبات من الدكتور وتفاصيل الطلب والتحصيل والإشعارات والمصروفات بتتفتح في الباقة المدفوعة. لما توصل 5 طلبات في الـ30 يوم، مش هتقدر تضيف طلب جديد لحد ما الفترة تتجدد أو لحد ما ترقّي. الفترة بتبدأ من يوم تسجيلك وبتتكرر كل 30 يوم.",
   },
   {
     q: "لو عملت طلب غلط هل يتحسب على الباقة؟",
@@ -145,6 +148,7 @@ export default async function LandingPage({
             </a>
           </nav>
           <div className="flex items-center gap-1 sm:gap-2">
+            <ThemeToggle />
             <Link href="/login" className="rounded-lg px-2 py-2 text-sm font-medium text-ink hover:bg-h-f2f4f7 sm:px-3">
               دخول
             </Link>
@@ -315,7 +319,7 @@ export default async function LandingPage({
                 </a>
               ) : (
                 <Link
-                  href="/signup"
+                  href={plan.key === "pro" ? "/signup?next=%2Fsubscription%3Fcheckout%3Dpro" : "/signup"}
                   className={clsx(
                     "mt-5 rounded-lg px-4 py-2.5 text-center text-sm font-medium",
                     plan.key === "pro"
@@ -332,18 +336,43 @@ export default async function LandingPage({
       </section>
 
       <section id="compare" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-16">
-        <h2 className="text-center text-3xl font-semibold">مقارنة المميزات</h2>
-        <p className="mx-auto mt-3 max-w-2xl text-center text-muted">
-          كل باقة فيها اللي قبلها. {OPEN_TO_ALL.join("، ")} مفتوحة في كل الباقات.
-        </p>
-        <div className="mt-10 overflow-x-auto rounded-2xl border border-line bg-h-ffffff">
+        <div className="text-center">
+          <span className="inline-flex rounded-full bg-h-e6f4f3 px-3 py-1 text-[12px] font-semibold text-brand">مقارنة واضحة</span>
+          <h2 className="mt-3 text-3xl font-semibold">ما الذي ستحصل عليه في كل باقة؟</h2>
+          <p className="mx-auto mt-3 max-w-2xl text-muted">ابدأ بالأساسيات مجانًا، وانتقل للباقة المدفوعة عندما تحتاج أن تدير المعمل بشكل كامل.</p>
+        </div>
+
+        <div className="mt-8 grid gap-4 sm:grid-cols-2">
+          <div className="rounded-2xl border border-line bg-h-ffffff p-5">
+            <p className="text-sm font-semibold">المجانية</p>
+            <p className="mt-2 text-2xl font-bold">5 طلبات <span className="text-sm font-normal text-muted">كل 30 يوم</span></p>
+            <p className="mt-2 text-[13px] leading-6 text-muted">لمستخدم واحد وإدارة الطلبات والدكاترة الأساسية.</p>
+          </div>
+          <div className="rounded-2xl border border-brand bg-h-eef6f5 p-5 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-brand">الباقة المدفوعة</p>
+              <span className="rounded-full bg-brand px-2.5 py-1 text-[11px] font-medium text-white">800 جنيه / شهريًا</span>
+            </div>
+            <p className="mt-2 text-2xl font-bold">طلبات بدون حد <span className="text-sm font-normal text-muted">وحتى 5 مستخدمين</span></p>
+            <p className="mt-2 text-[13px] leading-6 text-muted">كل أدوات استقبال الطلبات والتحصيل والإشعارات والحسابات.</p>
+          </div>
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-[13px] text-muted">
+          <span>مفتوح في كل الباقات:</span>
+          {OPEN_TO_ALL.map((item) => (
+            <span key={item} className="rounded-full border border-line bg-h-ffffff px-3 py-1.5">{item}</span>
+          ))}
+        </div>
+
+        <div className="mt-8 overflow-x-auto rounded-2xl border border-line bg-h-ffffff shadow-sm">
           <table className="w-full min-w-[640px] border-collapse text-sm">
             <thead>
-              <tr className="bg-h-f1f3ff/60 text-start">
-                <th className="px-4 py-3 text-start font-semibold">الميزة</th>
+              <tr className="bg-h-f8f9fc text-start">
+                <th className="px-5 py-4 text-start font-semibold">المميزات التي تفتح مع الترقية</th>
                 {PLANS.filter((plan) => plan.key === "trial" || plan.key === "pro").map((plan) => (
-                  <th key={plan.key} className="px-4 py-3 text-center font-semibold">
-                    {plan.name}
+                  <th key={plan.key} className={clsx("px-4 py-4 text-center font-semibold", plan.key === "pro" && "text-brand")}>
+                    {plan.key === "trial" ? "المجانية" : "المدفوعة"}
                   </th>
                 ))}
               </tr>
@@ -351,15 +380,15 @@ export default async function LandingPage({
             <tbody>
               {COMPARE_ROWS.map((feature) => (
                 <tr key={feature} className="border-t border-line">
-                  <td className="px-4 py-3 font-medium">{FEATURE_LABELS[feature]}</td>
+                  <td className="px-5 py-3.5 font-medium">{FEATURE_LABELS[feature]}</td>
                   {PLANS.filter((plan) => plan.key === "trial" || plan.key === "pro").map((plan) => (
-                    <td key={plan.key} className="px-4 py-3 text-center">
+                    <td key={plan.key} className="px-4 py-3.5 text-center">
                       {featuresOf(plan.key).has(feature) ? (
-                        <Check size={16} className="mx-auto text-brand" aria-label="متاحة" />
-                      ) : (
-                        <span className="text-muted" aria-label="مش متاحة">
-                          —
+                        <span className="inline-flex items-center gap-1 rounded-full bg-h-e6f4f3 px-2.5 py-1 text-[12px] font-medium text-brand">
+                          <Check size={14} aria-hidden /> متاحة
                         </span>
+                      ) : (
+                        <span className="text-[12px] text-muted">غير متاحة</span>
                       )}
                     </td>
                   ))}
@@ -368,9 +397,7 @@ export default async function LandingPage({
             </tbody>
           </table>
         </div>
-        <p className="mt-4 text-center text-[13px] text-muted">
-          {COMING_SOON_FEATURES.map((feature) => FEATURE_LABELS[feature]).join("، ")} قريبًا في باقة مؤسسات.
-        </p>
+        <p className="mt-4 text-center text-[13px] text-muted">الرسوم النهائية للدفع تظهر لك بوضوح قبل تأكيد الاشتراك.</p>
       </section>
 
       <section id="faq" className="scroll-mt-20 bg-h-f8f9fc">

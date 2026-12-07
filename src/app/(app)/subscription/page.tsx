@@ -2,6 +2,7 @@ import { CalendarCheck, CalendarClock, Check, CreditCard, Crown, Hourglass, Refr
 import clsx from "clsx";
 import { Banner, Card, Pill, buttonClass } from "@/components/ui";
 import { ConfirmDelete } from "@/components/confirm-delete";
+import { AutoCheckout } from "@/components/auto-checkout";
 import { requireOwner } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { activeUsersCount, accessFrom, ordersThisCycle } from "@/lib/plan-access";
@@ -21,7 +22,8 @@ type LabPlanRow = {
   plan_cancel_requested_at?: string | null;
 };
 
-export default async function SubscriptionPage() {
+export default async function SubscriptionPage({ searchParams }: { searchParams: Promise<{ checkout?: string }> }) {
+  const { checkout } = await searchParams;
   const ctx = await requireOwner();
   const supabase = await createClient();
   const today = cairoToday();
@@ -106,6 +108,7 @@ export default async function SubscriptionPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      {checkout === "pro" ? <AutoCheckout /> : null}
       <div className="flex items-center gap-3">
         <span className="flex size-11 items-center justify-center rounded-lg bg-h-e9edff text-brand">
           <CreditCard size={24} />
@@ -213,28 +216,59 @@ export default async function SubscriptionPage() {
         </p>
       </Card>
 
-      <div>
-        <h2 className="mb-3 text-lg font-semibold">الباقات المتاحة</h2>
-        <div className="grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-labelledby="plans-heading" className="overflow-hidden rounded-2xl border border-line bg-h-ffffff shadow-sm">
+        <div className="border-b border-line bg-h-f8f9fc px-5 py-5 sm:px-6">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-[12px] font-semibold tracking-wide text-brand">اختَر ما يناسب مرحلة نمو معملك</p>
+              <h2 id="plans-heading" className="mt-1 text-xl font-bold tracking-tight">
+                باقات الاشتراك
+              </h2>
+              <p className="mt-1 text-[13px] text-muted">ابدأ مجانًا، وعندما تحتاج كل الأدوات فعّل الباقة المدفوعة.</p>
+            </div>
+            <p className="text-[12px] text-muted">يمكنك الترقية في أي وقت</p>
+          </div>
+        </div>
+        <div className="grid items-stretch gap-5 p-5 sm:grid-cols-2 sm:p-6">
           {PLANS.filter((plan) => plan.key === "trial" || plan.key === "pro").map((plan) => {
             const current = plan.key === access.plan;
+            const paid = plan.key === "pro";
             return (
               <Card
                 key={plan.key}
                 className={clsx(
-                  "flex flex-col p-5",
-                  current ? "border-brand bg-h-eef6f5 ring-1 ring-brand" : "border-transparent",
+                  "relative flex flex-col overflow-hidden rounded-xl p-5",
+                  paid
+                    ? "border-brand bg-gradient-to-b from-h-eef6f5 to-h-ffffff shadow-lg ring-1 ring-brand/20"
+                    : "border-line bg-h-ffffff",
+                  current && "ring-2 ring-brand",
                 )}
               >
+                {paid ? <div className="absolute inset-x-0 top-0 h-1 bg-brand" /> : null}
                 <div className="flex min-h-7 items-center justify-between gap-2">
-                  <h3 className="text-lg font-semibold">{plan.name}</h3>
-                  {current ? <Pill tone="blue">باقتك</Pill> : null}
+                  <div className="flex items-center gap-2">
+                    {paid ? <Crown size={19} className="text-brand" aria-hidden /> : null}
+                    <h3 className="text-lg font-bold">{paid ? "الباقة المدفوعة" : "الباقة المجانية"}</h3>
+                  </div>
+                  {current ? <Pill tone="blue">باقتك الحالية</Pill> : paid ? <Pill tone="blue">الأكثر اختيارًا</Pill> : null}
                 </div>
-                <p className="mt-2 min-h-10 text-[13px] text-muted">
-                  {plan.key === "trial" ? "باقة مجانية للبدء" : "كل المميزات بـ 800 جنيه شهريًا + رسوم الدفع"}
+                <p className="mt-2 min-h-10 text-[13px] leading-5 text-muted">
+                  {paid ? "كل أدوات DentKit لإدارة المعمل بدون قيود." : "جرّب الأساسيات وابدأ إدارة طلباتك بسهولة."}
                 </p>
-                {/* المتاح دلوقتي، وتحته الحاجات الجاية مع بعض تحت عنوان واحد بدل شارة على كل سطر */}
+                <div className={clsx("mt-4 rounded-xl px-4 py-3", paid ? "bg-h-ffffff/80" : "bg-h-f8f9fc")}>
+                  {paid ? (
+                    <p className="flex items-baseline gap-1.5">
+                      <span className="text-3xl font-bold tracking-tight">800</span>
+                      <span className="font-semibold">جنيه</span>
+                      <span className="text-[12px] text-muted">/ شهريًا</span>
+                    </p>
+                  ) : (
+                    <p className="text-2xl font-bold tracking-tight">مجانًا</p>
+                  )}
+                  <p className="mt-1 text-[12px] text-muted">{paid ? "+ رسوم معالجة الدفع تُعرض قبل التأكيد" : "بدون بطاقة أو التزام بالدفع"}</p>
+                </div>
                 <div className="mt-4 flex flex-1 flex-col gap-4 border-t border-line/80 pt-4 text-[13px] leading-5">
+                  <p className="text-[12px] font-semibold text-foreground">يشمل:</p>
                   <ul className="flex flex-col gap-2">
                     {planHighlights(plan)
                       .filter((item) => !item.soon)
@@ -265,26 +299,28 @@ export default async function SubscriptionPage() {
                   ) : null}
                 </div>
                 <div className="mt-5">
-                  {!current && plan.key === "pro" ? (
+                  {!current && paid ? (
                     <form action="/api/xpay/checkout" method="post">
                       <input type="hidden" name="plan" value="pro" />
-                      <button className={clsx(buttonClass("primary", "sm"), "w-full")}>اشترك بـ 800 جنيه + رسوم الدفع</button>
+                      <button className={clsx(buttonClass("primary", "sm"), "w-full")}>فعّل الباقة المدفوعة</button>
                     </form>
                   ) : current ? (
-                    <p className="rounded-lg bg-h-ffffff px-3 py-2 text-center text-[13px] text-muted">باقتك الحالية</p>
-                  ) : null}
+                    <p className="rounded-lg bg-h-ffffff px-3 py-2 text-center text-[13px] font-medium text-brand">أنت تستخدم هذه الباقة الآن</p>
+                  ) : (
+                    <p className="rounded-lg border border-line px-3 py-2 text-center text-[13px] text-muted">ابدأ بها فور إنشاء حسابك</p>
+                  )}
                 </div>
-                {plan.key === "pro" ? (
-                  <p className="mt-3 text-center text-[12px] leading-5 text-muted">مثال البطاقة: 800 + 23.08 رسوم = 823.08 جنيه. الرسوم النهائية تظهر قبل الدفع.</p>
+                {paid ? (
+                  <p className="mt-3 text-center text-[12px] leading-5 text-muted">مثال الدفع بالبطاقة: 800 + 23.08 رسوم = 823.08 جنيه. قد تختلف الرسوم حسب وسيلة الدفع.</p>
                 ) : null}
               </Card>
             );
           })}
         </div>
-        <p className="mt-4 text-[13px] text-muted">
+        <p className="border-t border-line px-5 py-4 text-[13px] text-muted sm:px-6">
           مفتوح في كل الباقات: {OPEN_TO_ALL.join("، ")}.
         </p>
-      </div>
+      </section>
     </div>
   );
 }

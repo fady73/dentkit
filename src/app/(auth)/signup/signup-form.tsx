@@ -17,7 +17,7 @@ function strength(password: string): number {
   return score;
 }
 
-export function SignupForm() {
+export function SignupForm({ next }: { next?: string }) {
   const [state, formAction, pending] = useActionState<SignupState, FormData>(signUp, null);
   const [password, setPassword] = useState("");
   const errors = state?.fieldErrors ?? {};
@@ -33,6 +33,7 @@ export function SignupForm() {
 
   return (
     <form action={formAction} className="space-y-4">
+      <input type="hidden" name="next" value={next ?? ""} />
       <Field label="اسم المعمل" error={errors.lab_name}>
         <input name="lab_name" required className={inputClass} />
       </Field>
