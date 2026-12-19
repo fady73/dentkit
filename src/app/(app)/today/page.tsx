@@ -4,21 +4,22 @@ import {
   AlarmClock,
   AlertTriangle,
   ArrowLeft,
+  BookOpen,
   Check,
   CheckCircle2,
   Clock,
   Download,
   Inbox,
   Plus,
+  PlayCircle,
   Printer,
   Wallet,
 } from "lucide-react";
 import clsx from "clsx";
 import { Card, CardTitle, OrderStatusBadge, buttonClass, tdClass, thClass, trClass } from "@/components/ui";
 import { cookies } from "next/headers";
-import { PlanBanner } from "@/components/plan-banner";
 import { skipOnboarding } from "./actions";
-import { ONBOARDING_COOKIE } from "@/lib/onboarding";
+import { ONBOARDING_COOKIE, TOUR_QUERY, setupSteps } from "@/lib/onboarding";
 import { requireSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { catalogNames, getCatalog } from "@/lib/queries";
@@ -122,21 +123,13 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
 
   const onboardingSkipped = (await cookies()).get(ONBOARDING_COOKIE)?.value === "1";
   if (isOwner && !onboardingSkipped && (orderCount.count ?? 0) === 0) {
-    const steps = [
-      {
-        title: "أضف أول دكتور",
-        done: (doctorCount.count ?? 0) > 0,
-        href: "/doctors/new",
-        action: "إضافة دكتور",
-      },
-      {
-        title: "حدّد أسعارك",
-        done: (priceCount.count ?? 0) > 0,
-        href: firstDoctor.data ? `/doctors/${firstDoctor.data.id}?tab=prices` : "/settings",
-        action: "الأسعار",
-      },
-      { title: "سجّل أول طلب", done: false, href: "/orders/new", action: "طلب جديد" },
-    ];
+    const steps = setupSteps(
+      { doctors: doctorCount.count ?? 0, prices: priceCount.count ?? 0, orders: orderCount.count ?? 0 },
+      firstDoctor.data?.id ?? null,
+    );
+    const doneCount = steps.filter((step) => step.done).length;
+    // الخطوة الجاية بس زرارها أساسي، عشان يبان يبدأ منين
+    const nextIndex = steps.findIndex((step) => !step.done);
 
     return (
       <>
@@ -144,11 +137,25 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           <h1 className="text-2xl font-semibold">نظرة عامة</h1>
           <p className="mt-1 text-muted">{formatDateAr(today)}</p>
         </div>
+        {/* العلامة دي (NEW_LAB_MARKER) بتخلي الجولة الإرشادية تبدأ لوحدها أول مرة */}
+        <div data-onboarding-new="">
         <Card className="mx-auto max-w-3xl">
-          <CardTitle>جهّز معملك في 3 خطوات</CardTitle>
+          <CardTitle aside={<span className="text-[13px] font-medium text-muted">{doneCount} من {steps.length}</span>}>
+            جهّز معملك في {steps.length} خطوات
+          </CardTitle>
+          <div className="border-b border-line px-5 py-4">
+            <p className="text-sm leading-6 text-h-3e4948">
+              DentKit ماشي كده: <strong className="text-ink">الدكتور</strong> يبعتلك شغل ← تسجّله{" "}
+              <strong className="text-ink">طلب</strong> ← تتابعه لحد ما يتسلم ← يتضاف على{" "}
+              <strong className="text-ink">حساب الدكتور</strong> لوحده. الخطوات دي بتجهّز ده كله.
+            </p>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-h-f2f4f7">
+              <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
+            </div>
+          </div>
           <ul className="divide-y divide-line">
             {steps.map((step, index) => (
-              <li key={step.title} className="flex items-center gap-4 px-5 py-4">
+              <li key={step.title} className={clsx("flex items-start gap-4 px-5 py-4", index === nextIndex && "bg-h-e6f4f3/40")}>
                 <span
                   className={clsx(
                     "flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold",
@@ -157,19 +164,36 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                 >
                   {step.done ? <Check size={18} /> : index + 1}
                 </span>
-                <span className={clsx("flex-1 text-base", step.done && "text-muted line-through")}>{step.title}</span>
-                <Link href={step.href} className={buttonClass(step.done ? "secondary" : "primary", "sm")}>
+                <div className="min-w-0 flex-1">
+                  <p className={clsx("text-base font-medium", step.done && "text-muted line-through")}>{step.title}</p>
+                  {step.done ? null : <p className="mt-0.5 text-sm leading-6 text-muted">{step.why}</p>}
+                </div>
+                <Link
+                  href={step.href}
+                  className={clsx(buttonClass(index === nextIndex ? "primary" : "secondary", "sm"), "mt-0.5")}
+                >
                   {step.action}
                 </Link>
               </li>
             ))}
           </ul>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-5 py-3 text-[13px] font-medium">
+            <Link href={`/today?${TOUR_QUERY}=1`} className="inline-flex items-center gap-1.5 text-brand hover:underline">
+              <PlayCircle size={16} />
+              فرجني البرنامج في دقيقة
+            </Link>
+            <Link href="/help" className="inline-flex items-center gap-1.5 text-brand hover:underline">
+              <BookOpen size={16} />
+              شرح كامل: إزاي أبدأ
+            </Link>
+          </div>
           <form action={skipOnboarding} className="border-t border-line px-5 py-3 text-end">
             <button type="submit" className="text-[13px] font-medium text-muted hover:text-brand hover:underline">
               تخطي الخطوات دي
             </button>
           </form>
         </Card>
+        </div>
       </>
     );
   }
@@ -333,7 +357,6 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PlanBanner labId={ctx.lab.id} labName={ctx.lab.name} isOwner={isOwner} />
       <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="mb-2 flex items-center gap-1.5 text-[13px] text-muted">

@@ -9,7 +9,7 @@ import { SUPPORT_BODY_MAX, SUPPORT_SUBJECT_MAX, SUPPORT_UUID } from "@/lib/suppo
 
 // فتح تذكرة جديدة: التذكرة + أول رسالة
 export async function createTicket(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const ctx = await requireOwner();
+  const ctx = await requireOwner({ allowLocked: true });
   const subject = text(formData, "subject");
   const body = text(formData, "body");
   if (!subject) return fail("اكتب موضوع التذكرة");
@@ -46,7 +46,7 @@ export async function createTicket(_prev: ActionState, formData: FormData): Prom
 
 // رد صاحب المعمل على تذكرة: بترجع "مستنية الرد" لو كانت مقفولة أو اتردّ عليها
 export async function replyTicket(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const ctx = await requireOwner();
+  const ctx = await requireOwner({ allowLocked: true });
   const ticketId = text(formData, "ticket_id");
   const body = text(formData, "body");
   if (!SUPPORT_UUID.test(ticketId)) return fail("التذكرة مش موجودة");
@@ -77,7 +77,7 @@ export async function replyTicket(_prev: ActionState, formData: FormData): Promi
 
 // صاحب المعمل يحذف تذكرته (والرسايل معاها)
 export async function deleteTicket(formData: FormData): Promise<void> {
-  const ctx = await requireOwner();
+  const ctx = await requireOwner({ allowLocked: true });
   const ticketId = text(formData, "ticket_id");
   if (!SUPPORT_UUID.test(ticketId)) redirect("/support");
 

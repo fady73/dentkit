@@ -52,7 +52,7 @@ export async function writeAudit(
 
 export const AUDIT_LABELS: Record<string, string> = {
   plan_change: "تغيير/تمديد باقة",
-  plan_downgrade: "رجوع لباقة التجربة",
+  plan_downgrade: "إنهاء الاشتراك وقفل الحساب",
   lab_suspend: "إيقاف معمل",
   lab_activate: "تفعيل معمل",
   password_reset: "تغيير كلمة مرور",

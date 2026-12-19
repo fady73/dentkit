@@ -35,9 +35,10 @@ export type LabInfo = {
   plan?: string | null;
   plan_expires_at?: string | null;
   suspended_at?: string | null;
+  trial_ends_at?: string | null;
 };
 
-/** تنبيه المالك قبل نهاية الاشتراك (الباقات المدفوعة بس، التجربة ملهاش تاريخ انتهاء). مرة لكل عتبة. */
+/** تنبيه المالك قبل نهاية الاشتراك أو التجربة (14 يوم). مرة لكل عتبة. */
 export function planSubscriptionExpiring(labs: readonly LabInfo[], today: string): NotifyInput[] {
   const out: NotifyInput[] = [];
   for (const lab of labs) {
@@ -51,7 +52,11 @@ export function planSubscriptionExpiring(labs: readonly LabInfo[], today: string
     out.push({
       labId: lab.id,
       kind: "subscription_expiring",
-      params: { daysLeft, planName: getPlan(key).name },
+      params: {
+        daysLeft,
+        planName: getPlan(key).name,
+        ...(lab.trial_ends_at && lab.trial_ends_at.slice(0, 10) === expiresAt ? { trial: 1 } : {}),
+      },
       dedupeKey: `subscription_expiring:${lab.id}:${expiresAt}:${threshold}`,
     });
   }

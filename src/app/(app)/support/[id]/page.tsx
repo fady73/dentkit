@@ -14,7 +14,7 @@ export const metadata = { title: "تذكرة دعم | DentKit" };
 
 export default async function SupportTicketPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  await requireOwner();
+  await requireOwner({ allowLocked: true });
   if (!SUPPORT_UUID.test(id)) notFound();
 
   const supabase = await createClient();

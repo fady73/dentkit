@@ -117,6 +117,7 @@ export function CommandPalette() {
     <>
       <button
         type="button"
+        data-tour="search"
         onClick={() => setOpen(true)}
         className="relative flex h-10 w-full max-w-md items-center rounded-lg border border-h-d0d5dd bg-h-ffffff ps-10 pe-3 text-start text-sm text-h-98a2b3 transition-colors hover:border-brand"
       >

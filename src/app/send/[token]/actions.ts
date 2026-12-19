@@ -208,6 +208,7 @@ export async function submitDoctorCase(_prev: CaseFormState, formData: FormData)
     .select("id, number, track_token")
     .single();
 
+  if (error?.message?.includes("subscription_expired")) return fail("المعمل مش بيستقبل طلبات دلوقتي. كلمه.");
   if (error?.message?.includes("plan_limit_reached")) {
     fireOrdersUsage({ labId: lab.id, access, blocked: true });
     return fail("المعمل وصل لحد الطلبات دلوقتي. كلمه عشان يكمّل.");

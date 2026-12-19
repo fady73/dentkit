@@ -243,6 +243,9 @@ export function ordersLimitState(used: number, limit: PlanLimit): OrdersLimitSta
   return "ok";
 }
 
+/** أيام التجربة لكل معمل جديد. لازم تطابق supabase/migrations/056_trial_14_days.sql */
+export const TRIAL_DAYS = 14;
+
 export type EffectivePlan = {
   plan: PlanKey;
   /** الباقة المدفوعة انتهت واترجّعنا لباقة التجربة */
@@ -250,14 +253,34 @@ export type EffectivePlan = {
   expiresAt: string | null;
   /** الأيام المتبقية (للباقات المدفوعة اللي ليها تاريخ انتهاء) */
   daysLeft: number | null;
+  /** المعمل لسه في فترة التجربة (14 يوم) ومدفعش */
+  onTrial: boolean;
+  /** التجربة أو الاشتراك خلص: الحساب مقفول لحد ما يشترك */
+  locked: boolean;
 };
 
-// الباقة الفعلية النهارده: الباقة المدفوعة لو انتهت بترجع "تجربة"
-export function effectivePlan(plan: PlanKey, expiresAt: string | null, today: string): EffectivePlan {
-  if (plan === "trial") return { plan, expired: false, expiresAt: null, daysLeft: null };
-  if (expiresAt && expiresAt < today) return { plan: "trial", expired: true, expiresAt, daysLeft: null };
+/**
+ * الباقة الفعلية النهارده: الباقة المدفوعة لو انتهت بترجع "تجربة".
+ * trialEndsAt: undefined = عمود trial_ends_at مش موجود (migration 056 لسه ما اتنفذتش)، فالمجانية القديمة بتفضل شغالة.
+ * بعد 056 مفيش مجانية: أي معمل من غير اشتراك شغّال بيتقفل.
+ */
+export function effectivePlan(
+  plan: PlanKey,
+  expiresAt: string | null,
+  today: string,
+  trialEndsAt?: string | null,
+): EffectivePlan {
+  const subscriptionsOnly = trialEndsAt !== undefined;
+  if (plan === "trial") {
+    return { plan, expired: subscriptionsOnly, expiresAt: null, daysLeft: null, onTrial: false, locked: subscriptionsOnly };
+  }
+  if (expiresAt && expiresAt < today) {
+    return { plan: "trial", expired: true, expiresAt, daysLeft: null, onTrial: false, locked: subscriptionsOnly };
+  }
   const daysLeft = expiresAt ? Math.round((Date.parse(expiresAt) - Date.parse(today)) / 86_400_000) : null;
-  return { plan, expired: false, expiresAt, daysLeft };
+  // لو الاشتراك لسه بينتهي يوم نهاية التجربة يبقى مدفعش (الدفع أو التمديد بيغيّر تاريخ الانتهاء)
+  const onTrial = Boolean(trialEndsAt) && expiresAt === trialEndsAt;
+  return { plan, expired: false, expiresAt, daysLeft, onTrial, locked: false };
 }
 
 // تمديد الاشتراك شهر: من تاريخ الانتهاء لو لسه شغال، وإلا من النهارده

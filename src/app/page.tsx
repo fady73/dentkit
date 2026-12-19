@@ -13,28 +13,23 @@ import {
 } from "lucide-react";
 import { LandingMenu } from "@/components/landing-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { FEATURE_LABELS, OPEN_TO_ALL, PLANS, featuresOf, planHighlights } from "@/lib/plans";
-import { CONTACT_WHATSAPP } from "@/lib/plan-upgrade";
-import { whatsAppLink } from "@/lib/domain/phone";
+import { activeLabsCount, labsBadge } from "@/lib/landing-stats";
+import { ACTIVE_FEATURES, FEATURE_LABELS, OPEN_TO_ALL, TRIAL_DAYS, getLimit, hasFeature } from "@/lib/plans";
 
-// مقارنة مميزات بس (من غير أسعار ولا منافسين)
-const COMPARE_ROWS = [
-  "payment_collection",
-  "payment_reminders",
-  "doctor_intake",
-  "lab_public_page",
-  "doctor_order_details",
-  "doctor_push",
-  "lab_notifications",
-  "daily_summary",
-  "expenses",
-  "net_profit",
-] as const;
+// باقة واحدة: كل المميزات المتاحة في pro
+const PRO_USERS = getLimit("pro", "users");
+const PLAN_ITEMS = [
+  "طلبات من غير حد",
+  PRO_USERS === null ? "مستخدمين من غير حد" : `المالك + ${PRO_USERS - 1} فنيين`,
+  "إدارة الطلبات والدكاترة وأنواع الشغل",
+  ...ACTIVE_FEATURES.filter((feature) => hasFeature("pro", feature)).map((feature) => FEATURE_LABELS[feature]),
+  ...OPEN_TO_ALL,
+];
 
 export const metadata = {
   title: "DentKit | نظام إدارة معمل الأسنان",
   description:
-    "سجّل طلبات الدكاترة، تابع التسليم، وحاسب كل دكتور آخر الشهر. نظام عربي لمعامل الأسنان بباقات اشتراك مرنة.",
+    "سجّل طلبات الدكاترة، تابع التسليم، وحاسب كل دكتور آخر الشهر. نظام عربي لمعامل الأسنان، جرّبه 14 يوم مجانًا.",
 };
 
 const STEPS = [
@@ -86,16 +81,12 @@ const FAQ = [
     a: "كل معمل بياناته معزولة عن غيره، ومحدش يشوف الأسعار والحسابات غير صاحب المعمل.",
   },
   {
-    q: "أقدر أغيّر الباقة أو ألغي الاشتراك؟",
-    a: "أكيد. تقدر ترقّي باقتك في أي وقت، ولو عايز تلغي التجديد تقدر تعمل ده من صفحة الاشتراك، والاشتراك بيفضل شغّال لحد آخر يوم اتدفع فيه. وبياناتك بتفضل محفوظة.",
+    q: "أقدر ألغي الاشتراك؟",
+    a: "أكيد. تقدر تلغي التجديد من صفحة الاشتراك، والاشتراك بيفضل شغّال لحد آخر يوم اتدفع فيه. بعدها الحساب بيتقفل وبياناتك بتفضل محفوظة لو حبيت ترجع.",
   },
   {
-    q: "باقة التجربة بتعمل إيه بالظبط؟",
-    a: "5 طلبات كل 30 يوم، ومستخدم واحد (صاحب المعمل). استقبال الطلبات من الدكتور وتفاصيل الطلب والتحصيل والإشعارات والمصروفات بتتفتح في الباقة المدفوعة. لما توصل 5 طلبات في الـ30 يوم، مش هتقدر تضيف طلب جديد لحد ما الفترة تتجدد أو لحد ما ترقّي. الفترة بتبدأ من يوم تسجيلك وبتتكرر كل 30 يوم.",
-  },
-  {
-    q: "لو عملت طلب غلط هل يتحسب على الباقة؟",
-    a: "أيوه، الطلب بيتحسب في العداد حتى لو اتلغى، عشان الإلغاء ما يرجّعش الخانة. ولو الطلب اتعمل غلط فعلاً، كلمنا وهنمسحه لك نهائياً.",
+    q: "التجربة المجانية بتعمل إيه بالظبط؟",
+    a: "أول 14 يوم من تسجيلك بتستخدم DentKit بكل مميزاته من غير حد ومن غير بطاقة. لما التجربة تخلص الحساب بيتقفل لحد ما تشترك بـ 800 جنيه في الشهر، وكل بياناتك (الدكاترة والطلبات والحسابات) بتفضل محفوظة. ولو اشتركت قبل ما التجربة تخلص، الشهر بيبدأ بعد نهايتها.",
   },
   {
     q: "الفنيين والسكرتارية يشوفوا الأسعار؟",
@@ -127,6 +118,9 @@ export default async function LandingPage({
       `/auth/callback?token_hash=${encodeURIComponent(params.token_hash)}&type=${encodeURIComponent(params.type)}&next=/reset`,
     );
   }
+
+  // عدد حقيقي من الداتابيز (معامل سجّلت طلبات)، مش رقم ثابت
+  const labs = labsBadge(await activeLabsCount());
 
   return (
     <div className="min-h-screen bg-h-ffffff text-ink">
@@ -184,7 +178,7 @@ export default async function LandingPage({
                 href="/signup"
                 className="rounded-lg bg-brand px-6 py-3 text-base font-medium text-white shadow-sm hover:bg-brand-active"
               >
-                ابدأ بتجربة المعمل
+                جرّب 14 يوم مجانًا
               </Link>
               <a
                 href="#pricing"
@@ -194,6 +188,18 @@ export default async function LandingPage({
               </a>
             </div>
             <p className="mt-4 text-[13px] text-muted">من غير كارت بنكي. تقدر تبدأ في دقيقة.</p>
+            {labs ? (
+              <div className="mt-6 inline-flex items-center gap-3 rounded-xl border border-line bg-h-f8f9fc px-4 py-3">
+                <span className="text-2xl font-bold text-brand" dir="ltr">
+                  {labs}
+                </span>
+                <span className="text-sm leading-5 text-h-3e4948">
+                  معمل أسنان بيشغّلوا طلباتهم
+                  <br />
+                  وحساباتهم على DentKit
+                </span>
+              </div>
+            ) : null}
           </div>
 
           <div className="mt-10 overflow-hidden rounded-2xl border border-line bg-h-ffffff shadow-xl">
@@ -253,151 +259,44 @@ export default async function LandingPage({
         </div>
       </section>
 
-      <section id="pricing" className="mx-auto max-w-7xl scroll-mt-20 px-5 py-16">
-        <h2 className="text-center text-3xl font-semibold">باقات الاشتراك</h2>
+      <section id="pricing" className="mx-auto max-w-5xl scroll-mt-20 px-5 py-16">
+        <h2 className="text-center text-3xl font-semibold">باقة واحدة، كل المميزات</h2>
         <p className="mx-auto mt-3 max-w-2xl text-center text-muted">
-          ابدأ بباقة التجربة، وارتقي لما معملك يكبر. اختار الباقة المناسبة لحجم معملك.
+          جرّب DentKit {TRIAL_DAYS} يوم ببلاش بكل المميزات ومن غير بطاقة. لو عجبك، اشترك وكمّل ببياناتك زي ما هي.
         </p>
-        <div className="mt-10 grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {PLANS.filter((plan) => plan.key === "trial" || plan.key === "pro").map((plan) => (
-            <div
-              key={plan.key}
-              className={clsx(
-                "flex flex-col rounded-2xl border p-5",
-                plan.key === "pro" ? "border-brand bg-h-eef6f5 shadow-md" : "border-line bg-h-ffffff shadow-sm",
-              )}
-            >
-              <div className="flex min-h-7 items-center justify-between gap-2">
-                <h3 className="text-lg font-semibold">{plan.key === "trial" ? "مجانية" : "الباقة المدفوعة"}</h3>
-                {plan.key === "pro" ? (
-                  <span className="shrink-0 rounded-full bg-brand px-2.5 py-1 text-[11px] font-medium text-white">
-                    الأكثر اختياراً
-                  </span>
-                ) : null}
-              </div>
-              <p className="mt-1 min-h-10 text-[13px] leading-5 text-muted">
-                {plan.key === "trial" ? "للبدء مجانًا" : "كل المميزات بـ 800 جنيه شهريًا + رسوم الدفع"}
+        <div className="mt-10 overflow-hidden rounded-2xl border border-brand bg-h-ffffff shadow-md ring-1 ring-brand/20">
+          <div className="h-1 bg-brand" />
+          <div className="grid gap-8 p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:p-8">
+            <div className="flex flex-col gap-4">
+              <span className="w-fit rounded-full bg-h-e6f4f3 px-3 py-1 text-[12px] font-semibold text-brand">
+                أول {TRIAL_DAYS} يوم مجانًا
+              </span>
+              <p className="flex items-baseline gap-1.5">
+                <span className="text-4xl font-bold tracking-tight">800</span>
+                <span className="font-semibold">جنيه</span>
+                <span className="text-sm text-muted">/ شهريًا بعد التجربة</span>
               </p>
-              {plan.key === "pro" ? (
-                <p className="mt-1 text-[12px] leading-5 text-muted">مثال البطاقة: 800 + 23.08 رسوم معالجة = 823.08 جنيه. الرسوم النهائية تظهر قبل الدفع.</p>
-              ) : null}
-              <div className="mt-4 flex flex-1 flex-col gap-4 border-t border-line/80 pt-4 text-[13px] leading-5">
-                <ul className="flex flex-col gap-2">
-                  {planHighlights(plan)
-                    .filter((item) => !item.soon)
-                    .map((item) => (
-                      <li key={item.text} className="flex items-start gap-2">
-                        <Check size={16} className="mt-0.5 shrink-0 text-brand" />
-                        <span>{item.text}</span>
-                      </li>
-                    ))}
-                </ul>
-                {planHighlights(plan).some((item) => item.soon) ? (
-                  <div className="rounded-lg bg-h-fffaeb/70 p-3">
-                    <p className="mb-1.5 text-[12px] font-semibold text-warn">جاي قريب</p>
-                    <ul className="flex flex-col gap-1 text-muted">
-                      {planHighlights(plan)
-                        .filter((item) => item.soon)
-                        .map((item) => (
-                          <li key={item.text} className="flex items-start gap-2">
-                            <span className="mt-2 size-1 shrink-0 rounded-full bg-h-98a2b3" />
-                            <span>{item.text}</span>
-                          </li>
-                        ))}
-                    </ul>
-                  </div>
-                ) : null}
-              </div>
-              {plan.contact ? (
-                <a
-                  href={whatsAppLink(CONTACT_WHATSAPP, `عايز أعرف أكتر عن باقة «${plan.name}» في DentKit.`)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-5 rounded-lg border border-line bg-h-ffffff px-4 py-2.5 text-center text-sm font-medium hover:bg-h-f9fafb"
-                >
-                  تواصل معانا
-                </a>
-              ) : (
-                <Link
-                  href={plan.key === "pro" ? "/signup?next=%2Fsubscription%3Fcheckout%3Dpro" : "/signup"}
-                  className={clsx(
-                    "mt-5 rounded-lg px-4 py-2.5 text-center text-sm font-medium",
-                    plan.key === "pro"
-                      ? "bg-brand text-white hover:bg-brand-active"
-                      : "border border-line bg-h-ffffff hover:bg-h-f9fafb",
-                  )}
-                >
-                  {plan.key === "trial" ? "ابدأ مجانًا" : "سجّل واشترك بـ 800 جنيه + رسوم الدفع"}
-                </Link>
-              )}
+              <p className="text-[13px] leading-6 text-muted">
+                بعد الـ{TRIAL_DAYS} يوم الحساب بيتقفل لحد ما تشترك، وبياناتك بتفضل محفوظة. مثال الدفع بالبطاقة: 800 + 23.08
+                رسوم معالجة = 823.08 جنيه، والرسوم النهائية بتظهر قبل الدفع.
+              </p>
+              <Link
+                href="/signup"
+                className="mt-auto rounded-lg bg-brand px-4 py-3 text-center text-base font-medium text-white hover:bg-brand-active"
+              >
+                ابدأ تجربة {TRIAL_DAYS} يوم مجانًا
+              </Link>
             </div>
-          ))}
-        </div>
-      </section>
-
-      <section id="compare" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-16">
-        <div className="text-center">
-          <span className="inline-flex rounded-full bg-h-e6f4f3 px-3 py-1 text-[12px] font-semibold text-brand">مقارنة واضحة</span>
-          <h2 className="mt-3 text-3xl font-semibold">ما الذي ستحصل عليه في كل باقة؟</h2>
-          <p className="mx-auto mt-3 max-w-2xl text-muted">ابدأ بالأساسيات مجانًا، وانتقل للباقة المدفوعة عندما تحتاج أن تدير المعمل بشكل كامل.</p>
-        </div>
-
-        <div className="mt-8 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-2xl border border-line bg-h-ffffff p-5">
-            <p className="text-sm font-semibold">المجانية</p>
-            <p className="mt-2 text-2xl font-bold">5 طلبات <span className="text-sm font-normal text-muted">كل 30 يوم</span></p>
-            <p className="mt-2 text-[13px] leading-6 text-muted">لمستخدم واحد وإدارة الطلبات والدكاترة الأساسية.</p>
-          </div>
-          <div className="rounded-2xl border border-brand bg-h-eef6f5 p-5 shadow-sm">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-semibold text-brand">الباقة المدفوعة</p>
-              <span className="rounded-full bg-brand px-2.5 py-1 text-[11px] font-medium text-white">800 جنيه / شهريًا</span>
-            </div>
-            <p className="mt-2 text-2xl font-bold">طلبات بدون حد <span className="text-sm font-normal text-muted">وحتى 5 مستخدمين</span></p>
-            <p className="mt-2 text-[13px] leading-6 text-muted">كل أدوات استقبال الطلبات والتحصيل والإشعارات والحسابات.</p>
-          </div>
-        </div>
-
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-[13px] text-muted">
-          <span>مفتوح في كل الباقات:</span>
-          {OPEN_TO_ALL.map((item) => (
-            <span key={item} className="rounded-full border border-line bg-h-ffffff px-3 py-1.5">{item}</span>
-          ))}
-        </div>
-
-        <div className="mt-8 overflow-x-auto rounded-2xl border border-line bg-h-ffffff shadow-sm">
-          <table className="w-full min-w-[640px] border-collapse text-sm">
-            <thead>
-              <tr className="bg-h-f8f9fc text-start">
-                <th className="px-5 py-4 text-start font-semibold">المميزات التي تفتح مع الترقية</th>
-                {PLANS.filter((plan) => plan.key === "trial" || plan.key === "pro").map((plan) => (
-                  <th key={plan.key} className={clsx("px-4 py-4 text-center font-semibold", plan.key === "pro" && "text-brand")}>
-                    {plan.key === "trial" ? "المجانية" : "المدفوعة"}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {COMPARE_ROWS.map((feature) => (
-                <tr key={feature} className="border-t border-line">
-                  <td className="px-5 py-3.5 font-medium">{FEATURE_LABELS[feature]}</td>
-                  {PLANS.filter((plan) => plan.key === "trial" || plan.key === "pro").map((plan) => (
-                    <td key={plan.key} className="px-4 py-3.5 text-center">
-                      {featuresOf(plan.key).has(feature) ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-h-e6f4f3 px-2.5 py-1 text-[12px] font-medium text-brand">
-                          <Check size={14} aria-hidden /> متاحة
-                        </span>
-                      ) : (
-                        <span className="text-[12px] text-muted">غير متاحة</span>
-                      )}
-                    </td>
-                  ))}
-                </tr>
+            <ul className="grid content-start gap-2.5 text-sm leading-6 sm:grid-cols-2">
+              {PLAN_ITEMS.map((item) => (
+                <li key={item} className="flex items-start gap-2">
+                  <Check size={16} className="mt-1 shrink-0 text-brand" />
+                  <span>{item}</span>
+                </li>
               ))}
-            </tbody>
-          </table>
+            </ul>
+          </div>
         </div>
-        <p className="mt-4 text-center text-[13px] text-muted">الرسوم النهائية للدفع تظهر لك بوضوح قبل تأكيد الاشتراك.</p>
       </section>
 
       <section id="faq" className="scroll-mt-20 bg-h-f8f9fc">

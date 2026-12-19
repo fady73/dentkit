@@ -19,15 +19,22 @@ import {
 export type LabAccess = EffectivePlan;
 
 // الباقة الفعلية من صف المعمل. لو الصف مش متاح (الاستعلام فشل) بنفتح كل حاجة.
-export function accessFrom(plan: unknown, expiresAt: unknown, today = cairoToday()): LabAccess {
+// trialEndsAt: undefined لو عمود trial_ends_at مش متاح (قبل migration 056).
+export function accessFrom(plan: unknown, expiresAt: unknown, today = cairoToday(), trialEndsAt?: unknown): LabAccess {
   const key = normalizePlanKey(plan);
   if (!key) return effectivePlan("enterprise", null, today);
-  return effectivePlan(key, typeof expiresAt === "string" ? expiresAt : null, today);
+  const trial = trialEndsAt === undefined ? undefined : typeof trialEndsAt === "string" ? trialEndsAt : null;
+  return effectivePlan(key, typeof expiresAt === "string" ? expiresAt : null, today, trial);
 }
 
 // باقة المعمل للمستخدم المسجّل
 export const getLabAccess = cache(async (labId: string): Promise<LabAccess> => {
   const supabase = await createClient();
+  const withTrial = await supabase.from("labs").select("plan, plan_expires_at, trial_ends_at").eq("id", labId).maybeSingle();
+  if (!withTrial.error && withTrial.data) {
+    return accessFrom(withTrial.data.plan, withTrial.data.plan_expires_at, cairoToday(), withTrial.data.trial_ends_at);
+  }
+  // قبل migration 056 العمود مش موجود: نفس السلوك القديم
   const { data, error } = await supabase.from("labs").select("plan, plan_expires_at").eq("id", labId).maybeSingle();
   if (error || !data) return accessFrom(null, null);
   return accessFrom(data.plan, data.plan_expires_at);
@@ -80,6 +87,10 @@ export async function activeUsersCount(supabase: SupabaseClient): Promise<number
 }
 
 export const UPGRADE_HINT = "رقّي باقتك وادفع أونلاين من صفحة الاشتراك.";
+
+// خطأ الـ trigger لما المعمل يحاول يضيف طلب من غير اشتراك شغّال (migration 056)
+export const SUBSCRIPTION_EXPIRED_ERROR = "subscription_expired";
+export const SUBSCRIPTION_EXPIRED_MESSAGE = "فترة التجربة أو الاشتراك خلصت. اشترك من صفحة الاشتراك عشان تكمّل شغلك.";
 
 // فرض الميزة على السيرفر (server actions و routes): بترجّع رسالة لو باقة المعمل مش بتفتح الميزة، وإلا null.
 export async function featureBlockedMessage(labId: string, feature: FeatureKey): Promise<string | null> {

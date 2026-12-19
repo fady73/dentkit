@@ -161,7 +161,7 @@ export default async function AdminLabPage({
         <h2 className="text-base font-semibold">الباقة والاشتراك</h2>
         <p className="mt-1 text-[13px] text-muted">
           {bookedPlan === "trial"
-            ? "على باقة التجربة."
+            ? "مفيش اشتراك: الحساب مقفول."
             : `${planName(bookedPlan)}${lab.plan_expires_at ? ` لحد ${formatDateAr(lab.plan_expires_at)}` : " من غير تاريخ انتهاء"}${
                 lab.plan_cancel_requested_at ? " · طلب إلغاء التجديد" : ""
               }`}
@@ -184,10 +184,10 @@ export default async function AdminLabPage({
             <ConfirmDelete
               action={downgradeToTrial}
               fields={{ lab_id: lab.id }}
-              triggerLabel="رجوع لباقة التجربة"
-              title={`رجوع ${lab.name} لباقة التجربة؟`}
-              description="الباقة والتواريخ هتتمسح والمعمل هيتطبق عليه حدود التجربة على طول."
-              confirmLabel="نعم، رجّعه"
+              triggerLabel="إنهاء الاشتراك وقفل الحساب"
+              title={`إنهاء اشتراك ${lab.name}؟`}
+              description="الباقة والتواريخ هتتمسح والحساب هيتقفل على طول لحد ما يشترك تاني. البيانات بتفضل محفوظة."
+              confirmLabel="نعم، اقفله"
             />
           </div>
         ) : null}

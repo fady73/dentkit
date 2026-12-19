@@ -67,6 +67,11 @@ async function pageAll<T>(build: (from: number, to: number) => PromiseLike<{ dat
 }
 
 async function loadLabs(admin: SupabaseClient): Promise<LabInfo[]> {
+  // trial_ends_at من migration 056: بيفرّق تنبيه "التجربة قرّبت تخلص" عن "الاشتراك قرّب يخلص"
+  const withTrial = await pageAll<LabInfo>((from, to) =>
+    admin.from("labs").select("id, plan, plan_expires_at, suspended_at, trial_ends_at").order("id").range(from, to),
+  ).catch(() => null);
+  if (withTrial) return withTrial.filter((lab) => !lab.suspended_at);
   const withSuspended = await pageAll<LabInfo>((from, to) =>
     admin.from("labs").select("id, plan, plan_expires_at, suspended_at").order("id").range(from, to),
   ).catch(() => null);

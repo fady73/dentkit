@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import {
   Banknote,
   BellRing,
+  BookOpen,
   ClipboardList,
   CreditCard,
   Globe,
@@ -57,6 +58,7 @@ const GROUPS = [
     items: [
       { href: "/notifications", label: "الإشعارات", icon: BellRing, ownerOnly: false },
       { href: "/profile", label: "حسابي وكلمة المرور", icon: KeyRound, ownerOnly: false },
+      { href: "/help", label: "إزاي أبدأ", icon: BookOpen, ownerOnly: false },
     ],
   },
 ] as const;
@@ -134,6 +136,7 @@ export function SidebarNav({
               <Link
                 key={href}
                 href={href}
+                data-tour={`nav:${href}`}
                 aria-current={active ? "page" : undefined}
                 className={clsx(
                   "flex h-11 items-center gap-3 rounded-lg border-s-[3px] px-3 text-[15px] transition-colors",

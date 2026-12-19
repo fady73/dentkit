@@ -95,6 +95,7 @@ export async function submitDoctorOrder(_prev: DoctorOrderState, formData: FormD
     created_by: null,
     confirmed_at: null,
   });
+  if (error?.message?.includes("subscription_expired")) return fail("المعمل مش بيستقبل طلبات دلوقتي. كلمه.");
   if (error?.message?.includes("plan_limit_reached")) {
     // المالك يعرف إن الدكتور اتمنع (مرة واحدة في الدورة)
     fireOrdersUsage({ labId: doctor.labId, access: doctor.access, blocked: true });

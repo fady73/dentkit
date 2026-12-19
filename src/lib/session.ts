@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { LabRow, SessionContext } from "@/lib/types";
 import { seesMoney, type Role } from "@/lib/domain/status";
+import { getLabAccess } from "@/lib/plan-access";
 
 type ProfileJoin = {
   full_name: string;
@@ -54,16 +55,25 @@ export const getSessionState = cache(async (): Promise<SessionState> => {
   };
 });
 
-export async function requireSession(): Promise<SessionContext> {
+export type SessionOptions = {
+  /** الصفحة تشتغل حتى لو التجربة أو الاشتراك خلص (الاشتراك والدفع والدعم) */
+  allowLocked?: boolean;
+};
+
+export async function requireSession(options: SessionOptions = {}): Promise<SessionContext> {
   const session = await getSessionState();
   if (session.state === "anonymous") redirect("/login");
   if (session.state === "no-lab") redirect("/no-lab");
   if (session.state === "suspended") redirect("/suspended");
+  // التجربة (14 يوم) أو الاشتراك خلص: الحساب مقفول. المالك يروح يشترك، والفني يشوف إن الحساب مقفول
+  if (!options.allowLocked && (await getLabAccess(session.ctx.lab.id)).locked) {
+    redirect(session.ctx.role === "owner" ? "/subscription" : "/expired");
+  }
   return session.ctx;
 }
 
-export async function requireOwner(): Promise<SessionContext> {
-  const ctx = await requireSession();
+export async function requireOwner(options: SessionOptions = {}): Promise<SessionContext> {
+  const ctx = await requireSession(options);
   if (ctx.role !== "owner") redirect("/orders");
   return ctx;
 }

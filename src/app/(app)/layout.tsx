@@ -21,6 +21,8 @@ import { MobileDrawer } from "@/components/mobile-drawer";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { StaffPushOptIn } from "@/components/staff-push-opt-in";
 import { PushTokenField } from "@/components/push-token-field";
+import { OnboardingTour } from "@/components/onboarding-tour";
+import { PlanBanner } from "@/components/plan-banner";
 import type { Role } from "@/lib/domain/status";
 import { NOUNS, formatCount } from "@/lib/domain/arabic";
 import { signOut } from "../(auth)/actions";
@@ -86,7 +88,8 @@ async function HeaderBell({ userId }: { userId: string }) {
 }
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const ctx = await requireSession();
+  // الهيكل بيترسم حتى لو الحساب مقفول (صفحة الاشتراك جواه)، وكل صفحة بتقفل نفسها
+  const ctx = await requireSession({ allowLocked: true });
   const initial = (ctx.fullName ?? "").trim().charAt(0) || "؟";
   // المصروفات والأرباح بتفضل في المنيو، والصفحة نفسها بتظهر قفل وزرار ترقية لو الباقة مش بتفتحها
   const hidden: string[] = [];
@@ -143,6 +146,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </header>
         <main className="min-w-0 flex-1 p-4 md:p-6 lg:p-8">
           <StaffPushOptIn presentation="banner" />
+          {ctx.role === "owner" ? (
+            <Suspense fallback={null}>
+              <PlanBanner labId={ctx.lab.id} />
+            </Suspense>
+          ) : null}
           {children}
         </main>
         {/* إشعار لحظي بالتحويلات الجديدة: للمالك بس (الفني الـ RLS بتمنعه) */}
@@ -150,6 +158,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         {/* أوردرات صفحة المعمل بتظهر لحظيًا بتوست: لكل أعضاء المعمل (اسم الدكتور بس، من غير موبايل) */}
         <RequestsRealtime labId={ctx.lab.id} />
         <CardTables />
+        {/* الجولة الإرشادية: بتبدأ لوحدها لصاحب معمل جديد، أو بـ ?tour=1 من صفحة "إزاي أبدأ" */}
+        <Suspense fallback={null}>
+          <OnboardingTour />
+        </Suspense>
       </div>
     </div>
   );

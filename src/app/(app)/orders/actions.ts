@@ -224,6 +224,9 @@ export async function createOrder(_prev: OrderFormState, formData: FormData): Pr
     .select("id, number")
     .single();
 
+  if (error?.message?.includes("subscription_expired")) {
+    return { error: "فترة التجربة أو الاشتراك خلصت. اشترك من صفحة الاشتراك عشان تكمّل شغلك." };
+  }
   if (error?.message?.includes("plan_limit_reached")) {
     fireOrdersUsage({ labId: ctx.lab.id, access, blocked: true });
     return { error: `وصلت للحد المسموح في باقتك (طلبات الفترة الحالية خلصت). ${UPGRADE_HINT}` };

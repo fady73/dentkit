@@ -293,6 +293,17 @@ const BUILDERS: Record<NotifyKind, (p: NotifyParams, audience: NotifyAudience) =
     const plan = str(p, "planName", 30);
     const when =
       days === null ? "قرّب" : days <= 0 ? "خلص النهارده" : days === 1 ? "هيخلص بكرة" : `هيخلص بعد ${days} ${dayWord(days)}`;
+    if (num(p, "trial") === 1) {
+      const trialWhen =
+        days === null ? "قرّبت تخلص" : days <= 0 ? "بتخلص النهارده" : days === 1 ? "بتخلص بكرة" : `بتخلص بعد ${days} ${dayWord(days)}`;
+      return {
+        title: "التجربة المجانية قرّبت تخلص",
+        body: `فترة التجربة ${trialWhen}، وبعدها الحساب هيتقفل. اشترك عشان تكمّل شغلك من غير ما يقف.`,
+        url: "/subscription",
+        tag: "subscription_expiring",
+        action: "اشترك الآن",
+      };
+    }
     return {
       title: "اشتراكك قرّب يخلص",
       body: `${plan ? `اشتراك باقة ${plan}` : "اشتراكك"} ${when}. جدّده عشان الخدمة ماتقفش.`,

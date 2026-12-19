@@ -1,63 +1,37 @@
+import Link from "next/link";
 import { CreditCard } from "lucide-react";
 import { Banner, buttonClass } from "@/components/ui";
-import { createClient } from "@/lib/supabase/server";
-import { getLabAccess, ordersThisCycle } from "@/lib/plan-access";
-import { getLimit, nextPlanWithMoreOf, ordersLimitState, planName } from "@/lib/plans";
-import { renewLink, upgradeLink } from "@/lib/plan-upgrade";
-import { UpgradeLink } from "@/components/upgrade-link";
+import { getLabAccess } from "@/lib/plan-access";
+import { NOUNS, formatCount } from "@/lib/domain/arabic";
 
-// تنبيه في الصفحة الرئيسية: الاشتراك انتهى، أو الطلبات وصلت 80% من حد الباقة (تنبيه هادي)،
-// أو وصلت الحد فعلًا (رسالة واضحة + زرار ترقية). الشغل مش بيتوقف قبل الحد الفعلي.
-export async function PlanBanner({
-  labId,
-  labName,
-  isOwner,
-}: {
-  labId: string;
-  labName: string;
-  isOwner: boolean;
-}) {
+// تنبيه لصاحب المعمل فوق كل الصفحات:
+// - في التجربة (14 يوم): فاضل كام يوم، وبعدها الحساب هيتقفل
+// - مشترك وفاضل أسبوع أو أقل: جدّد قبل ما الحساب يتقفل
+export async function PlanBanner({ labId }: { labId: string }) {
   const access = await getLabAccess(labId);
-  const max = getLimit(access, "orders_per_month");
+  if (access.locked || access.expired || access.daysLeft === null) return null;
 
-  const supabase = await createClient();
-  const used = max === null && !access.expired ? 0 : (await ordersThisCycle(supabase)).used;
-  const state = ordersLimitState(used, max);
-
-  let tone: "warn" | "danger" | null = null;
-  let message = "";
-  let href: string | null = null;
-
-  if (access.expired) {
-    tone = "danger";
-    message = `اشتراكك انتهى والمعمل رجع لباقة «${planName(access.plan)}». الميزات الإضافية مقفولة لحد ما تجدد.`;
-    href = renewLink({ labName, current: access.plan });
-  } else if (state === "full") {
-    tone = "danger";
-    const next = nextPlanWithMoreOf(access, "orders_per_month");
-    message = `وصلت الحد: ${used} من ${max} طلب في الـ30 يوم دي، ومش هتقدر تضيف طلب جديد لحد ما الفترة تتجدد أو ترقّي باقتك.`;
-    if (next) href = upgradeLink({ labName, current: access.plan, target: next });
-  } else if (state === "warn") {
+  const left = access.daysLeft === 0 ? "النهارده آخر يوم" : `فاضل ${formatCount(access.daysLeft, NOUNS.day)}`;
+  let tone: "ok" | "warn";
+  let message: string;
+  if (access.onTrial) {
+    tone = access.daysLeft <= 3 ? "warn" : "ok";
+    message = `أنت في فترة التجربة المجانية: ${left}. بعدها الحساب هيتقفل لحد ما تشترك، وبياناتك هتفضل محفوظة.`;
+  } else if (access.daysLeft <= 7) {
     tone = "warn";
-    const next = nextPlanWithMoreOf(access, "orders_per_month");
-    message = `قربت من حد الباقة: ${used} من ${max} طلب في الـ30 يوم دي. تقدر تكمّل شغلك عادي.`;
-    if (next) href = upgradeLink({ labName, current: access.plan, target: next });
+    message = `اشتراكك قرب يخلص: ${left}. جدّد عشان الحساب ما يتقفلش.`;
+  } else {
+    return null;
   }
-
-  if (!tone) return null;
 
   return (
     <Banner tone={tone}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span>{message}</span>
-        {isOwner && href ? (
-          <UpgradeLink href={href} className={buttonClass("primary", "sm")}>
-            <CreditCard size={16} />
-            {access.expired ? "جدّد الاشتراك" : "رقّي الآن"}
-          </UpgradeLink>
-        ) : !isOwner ? (
-          <span className="text-[13px]">كلّم صاحب المعمل عشان يرقّي الباقة.</span>
-        ) : null}
+        <Link href="/subscription" className={buttonClass("primary", "sm")}>
+          <CreditCard size={16} />
+          {access.onTrial ? "اشترك الآن" : "جدّد الاشتراك"}
+        </Link>
       </div>
     </Banner>
   );

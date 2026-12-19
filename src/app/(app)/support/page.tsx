@@ -12,7 +12,7 @@ export const metadata = { title: "الدعم الفني | DentKit" };
 type TicketRow = { id: string; subject: string; status: string; updated_at: string };
 
 export default async function SupportPage() {
-  await requireOwner();
+  await requireOwner({ allowLocked: true });
   const supabase = await createClient();
   const { data } = await supabase
     .from("support_tickets")
