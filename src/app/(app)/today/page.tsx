@@ -21,6 +21,8 @@ import { cookies } from "next/headers";
 import { skipOnboarding } from "./actions";
 import { ONBOARDING_COOKIE, TOUR_QUERY, setupSteps } from "@/lib/onboarding";
 import { requireSession } from "@/lib/session";
+import { driveAccountEmail, googleDriveConfigured } from "@/lib/drive";
+import { hasAdminKey } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { catalogNames, getCatalog } from "@/lib/queries";
 import { cairoToday, formatDateAr, formatRelativeDay } from "@/lib/domain/dates";
@@ -123,8 +125,16 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
 
   const onboardingSkipped = (await cookies()).get(ONBOARDING_COOKIE)?.value === "1";
   if (isOwner && !onboardingSkipped && (orderCount.count ?? 0) === 0) {
+    // جوجل درايف: الخطوة بتظهر بس لو الربط متاح على السيرفر
+    const driveOn = googleDriveConfigured() && hasAdminKey();
     const steps = setupSteps(
-      { doctors: doctorCount.count ?? 0, prices: priceCount.count ?? 0, orders: orderCount.count ?? 0 },
+      {
+        doctors: doctorCount.count ?? 0,
+        prices: priceCount.count ?? 0,
+        orders: orderCount.count ?? 0,
+        labInfo: Boolean(ctx.lab.phone?.trim() && ctx.lab.address?.trim()),
+        drive: !driveOn ? "off" : (await driveAccountEmail(ctx.lab.id)) ? "done" : "todo",
+      },
       firstDoctor.data?.id ?? null,
     );
     const doneCount = steps.filter((step) => step.done).length;
@@ -147,7 +157,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             <p className="text-sm leading-6 text-h-3e4948">
               DentKit ماشي كده: <strong className="text-ink">الدكتور</strong> يبعتلك شغل ← تسجّله{" "}
               <strong className="text-ink">طلب</strong> ← تتابعه لحد ما يتسلم ← يتضاف على{" "}
-              <strong className="text-ink">حساب الدكتور</strong> لوحده. الخطوات دي بتجهّز ده كله.
+              <strong className="text-ink">حساب الدكتور</strong> لوحده. الخطوات دي بتجهّز ده كله، وكل الإعدادات بعد كده
+              في <Link href="/settings" className="font-medium text-brand hover:underline">الإعدادات</Link>.
             </p>
             <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-h-f2f4f7">
               <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${(doneCount / steps.length) * 100}%` }} />

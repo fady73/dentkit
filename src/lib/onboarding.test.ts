@@ -2,20 +2,30 @@ import { describe, expect, it } from "vitest";
 import { TOUR_STEPS, setupSteps } from "./onboarding";
 
 describe("setupSteps", () => {
-  it("معمل جديد خالص: ولا خطوة خلصانة، والأسعار بتودي للإعدادات", () => {
-    const steps = setupSteps({ doctors: 0, prices: 0, orders: 0 }, null);
-    expect(steps.map((s) => s.done)).toEqual([false, false, false]);
-    expect(steps[1].href).toBe("/settings");
+  const fresh = { doctors: 0, prices: 0, orders: 0, labInfo: false, drive: "todo" as const };
+  const byKey = (steps: ReturnType<typeof setupSteps>, key: string) => steps.find((s) => s.key === key)!;
+
+  it("معمل جديد خالص: 5 خطوات بالترتيب ومفيش حاجة خلصانة", () => {
+    const steps = setupSteps(fresh, null);
+    expect(steps.map((s) => s.key)).toEqual(["lab", "doctor", "prices", "drive", "order"]);
+    expect(steps.every((s) => !s.done)).toBe(true);
+    expect(byKey(steps, "prices").href).toBe("/settings?tab=work");
+    expect(byKey(steps, "drive").href).toBe("/settings?tab=drive");
   });
 
   it("بعد أول دكتور: الأسعار بتفتح تبويب أسعاره", () => {
-    const steps = setupSteps({ doctors: 1, prices: 0, orders: 0 }, "doc-1");
-    expect(steps[0].done).toBe(true);
-    expect(steps[1].href).toBe("/doctors/doc-1?tab=prices");
+    const steps = setupSteps({ ...fresh, doctors: 1 }, "doc-1");
+    expect(byKey(steps, "doctor").done).toBe(true);
+    expect(byKey(steps, "prices").href).toBe("/doctors/doc-1?tab=prices");
+  });
+
+  it("درايف مربوط بيتعلّم، ولو مش متاح على السيرفر الخطوة بتختفي", () => {
+    expect(byKey(setupSteps({ ...fresh, drive: "done" }, null), "drive").done).toBe(true);
+    expect(setupSteps({ ...fresh, drive: "off" }, null).map((s) => s.key)).not.toContain("drive");
   });
 
   it("كل خطوة ليها شرح ليه مهمة", () => {
-    for (const step of setupSteps({ doctors: 0, prices: 0, orders: 0 }, null)) expect(step.why.length).toBeGreaterThan(0);
+    for (const step of setupSteps(fresh, null)) expect(step.why.length).toBeGreaterThan(0);
   });
 });
 

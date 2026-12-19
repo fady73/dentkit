@@ -107,11 +107,11 @@ export function OnboardingTour() {
   if (index === null || !step) return null;
 
   const last = index === steps.length - 1;
-  // معمل جديد: آخر زرار بيوديه يضيف أول دكتور. لو بيعيد الجولة: بيقفلها بس
+  // معمل جديد: آخر زرار بيرجّعه لكارت "جهّز معملك" (لو مش عليه). لو بيعيد الجولة: بيقفلها بس
   const newLab = Boolean(document.querySelector(`[${NEW_LAB_MARKER}]`));
   const finish = () => {
     close();
-    if (newLab) router.push("/doctors/new");
+    if (newLab && pathname !== "/today") router.push("/today");
   };
 
   // مكان الكارت: جنب العنصر لو فيه مساحة، تحته لو مفيش، أو في النص لو مفيش عنصر
@@ -189,7 +189,7 @@ export function OnboardingTour() {
           )}
           {last ? (
             <button type="button" onClick={finish} className={buttonClass("primary", "sm")}>
-              {newLab ? "أضف أول دكتور" : "تمام"}
+              {newLab ? "يلا نبدأ" : "تمام"}
             </button>
           ) : (
             <button type="button" onClick={() => setIndex(index + 1)} className={buttonClass("primary", "sm")} autoFocus>
