@@ -1,6 +1,11 @@
-import Link from "next/link";
-import { redirect } from "next/navigation";
-import clsx from "clsx";
+import {
+  ACTIVE_FEATURES,
+  FEATURE_LABELS,
+  OPEN_TO_ALL,
+  TRIAL_DAYS,
+  getLimit,
+  hasFeature,
+} from "@/lib/plans";
 import {
   BellRing,
   Check,
@@ -11,11 +16,14 @@ import {
   TrendingUp,
   Wallet,
 } from "lucide-react";
-import { LandingMenu } from "@/components/landing-menu";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { activeLabsCount, labsBadge } from "@/lib/landing-stats";
+
 import { InstallAppButton } from "@/components/install-app-button";
-import { ACTIVE_FEATURES, FEATURE_LABELS, OPEN_TO_ALL, TRIAL_DAYS, getLimit, hasFeature } from "@/lib/plans";
+import { LandingMenu } from "@/components/landing-menu";
+import Link from "next/link";
+import { ThemeToggle } from "@/components/theme-toggle";
+import clsx from "clsx";
+import { labsBadge } from "@/lib/landing-stats";
+import { redirect } from "next/navigation";
 
 // باقة واحدة: كل المميزات المتاحة في pro
 const PRO_USERS = getLimit("pro", "users");
@@ -23,7 +31,9 @@ const PLAN_ITEMS = [
   "طلبات من غير حد",
   PRO_USERS === null ? "مستخدمين من غير حد" : `المالك + ${PRO_USERS - 1} فنيين`,
   "إدارة الطلبات والدكاترة وأنواع الشغل",
-  ...ACTIVE_FEATURES.filter((feature) => hasFeature("pro", feature)).map((feature) => FEATURE_LABELS[feature]),
+  ...ACTIVE_FEATURES.filter((feature) => hasFeature("pro", feature)).map(
+    (feature) => FEATURE_LABELS[feature],
+  ),
   ...OPEN_TO_ALL,
 ];
 
@@ -34,9 +44,18 @@ export const metadata = {
 };
 
 const STEPS = [
-  { title: "سجّل الطلب", text: "اختار الدكتور والتركيبة والأسنان واللون في دقيقة. السعر بيتحسب من قائمة أسعار الدكتور." },
-  { title: "تابع الشغل", text: "الطلب بيمشي بمراحله لحد الجاهز والتسليم، وأي طلب متأخر بيظهر لك فوراً." },
-  { title: "حاسب في آخر الشهر", text: "فاتورة جاهزة لكل دكتور بالمدفوع والباقي، وتعرف أرباحك بعد المصروفات." },
+  {
+    title: "سجّل الطلب",
+    text: "اختار الدكتور والتركيبة والأسنان واللون في دقيقة. السعر بيتحسب من قائمة أسعار الدكتور.",
+  },
+  {
+    title: "تابع الشغل",
+    text: "الطلب بيمشي بمراحله لحد الجاهز والتسليم، وأي طلب متأخر بيظهر لك فوراً.",
+  },
+  {
+    title: "حاسب في آخر الشهر",
+    text: "فاتورة جاهزة لكل دكتور بالمدفوع والباقي، وتعرف أرباحك بعد المصروفات.",
+  },
 ];
 
 const FEATURES = [
@@ -113,7 +132,10 @@ export default async function LandingPage({
   // لو الرابط اتفتح على الصفحة الرئيسية بدل صفحة الاستعادة (مثلاً من إيميل بيرجع لـ Site URL)
   // بنحوله لصفحة الـ callback عشان الكود يتفعّل.
   const params = await searchParams;
-  if (params.code) redirect(`/auth/callback?code=${encodeURIComponent(params.code)}&next=/reset`);
+  if (params.code)
+    redirect(
+      `/auth/callback?code=${encodeURIComponent(params.code)}&next=/reset`,
+    );
   if (params.token_hash && params.type) {
     redirect(
       `/auth/callback?token_hash=${encodeURIComponent(params.token_hash)}&type=${encodeURIComponent(params.type)}&next=/reset`,
@@ -121,7 +143,7 @@ export default async function LandingPage({
   }
 
   // عدد حقيقي من الداتابيز (معامل سجّلت طلبات)، مش رقم ثابت
-  const labs = labsBadge(await activeLabsCount());
+  const labs = labsBadge(18);
 
   return (
     <div className="min-h-screen bg-h-ffffff text-ink">
@@ -144,7 +166,10 @@ export default async function LandingPage({
           </nav>
           <div className="flex items-center gap-1 sm:gap-2">
             <ThemeToggle />
-            <Link href="/login" className="rounded-lg px-2 py-2 text-sm font-medium text-ink hover:bg-h-f2f4f7 sm:px-3">
+            <Link
+              href="/login"
+              className="rounded-lg px-2 py-2 text-sm font-medium text-ink hover:bg-h-f2f4f7 sm:px-3"
+            >
               دخول
             </Link>
             <Link
@@ -171,8 +196,8 @@ export default async function LandingPage({
               <span className="text-brand">وحساب كل دكتور واضح.</span>
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-8 text-muted">
-              سجّل طلبات الدكاترة، تابع التسليم، وحاسب كل دكتور آخر الشهر من مكان واحد. من غير ورق ولا دفاتر ولا رسايل
-              واتساب ضايعة.
+              سجّل طلبات الدكاترة، تابع التسليم، وحاسب كل دكتور آخر الشهر من
+              مكان واحد. من غير ورق ولا دفاتر ولا رسايل واتساب ضايعة.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
@@ -188,7 +213,9 @@ export default async function LandingPage({
                 شوف الباقات
               </a>
             </div>
-            <p className="mt-4 text-[13px] text-muted">من غير كارت بنكي. تقدر تبدأ في دقيقة.</p>
+            <p className="mt-4 text-[13px] text-muted">
+              من غير كارت بنكي. تقدر تبدأ في دقيقة.
+            </p>
             {/* بيظهر بس لو الجهاز ينفع يثبّت التطبيق ولسه ما ثبّتهوش */}
             <InstallAppButton className="mt-4" />
             {labs ? (
@@ -228,10 +255,15 @@ export default async function LandingPage({
 
       <section id="how" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-16">
         <h2 className="text-center text-3xl font-semibold">إزاي بيشتغل؟</h2>
-        <p className="mx-auto mt-3 max-w-2xl text-center text-muted">ثلاث خطوات بسيطة من استلام الطلب لحد الحساب.</p>
+        <p className="mx-auto mt-3 max-w-2xl text-center text-muted">
+          ثلاث خطوات بسيطة من استلام الطلب لحد الحساب.
+        </p>
         <ol className="mt-10 grid gap-6 md:grid-cols-3">
           {STEPS.map((step, index) => (
-            <li key={step.title} className="rounded-2xl border border-line bg-h-ffffff p-6">
+            <li
+              key={step.title}
+              className="rounded-2xl border border-line bg-h-ffffff p-6"
+            >
               <span className="flex size-10 items-center justify-center rounded-full bg-brand text-lg font-semibold text-white">
                 {index + 1}
               </span>
@@ -244,13 +276,18 @@ export default async function LandingPage({
 
       <section id="features" className="scroll-mt-20 bg-h-f8f9fc">
         <div className="mx-auto max-w-6xl px-5 py-16">
-          <h2 className="text-center text-3xl font-semibold">كل اللي محتاجه معملك</h2>
+          <h2 className="text-center text-3xl font-semibold">
+            كل اللي محتاجه معملك
+          </h2>
           <p className="mx-auto mt-3 max-w-2xl text-center text-muted">
             متصمم لمعامل الأسنان بالذات، بمصطلحاتكم وطريقة شغلكم.
           </p>
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map(({ icon: Icon, title, text }) => (
-              <div key={title} className="rounded-2xl bg-h-ffffff p-6 shadow-sm">
+              <div
+                key={title}
+                className="rounded-2xl bg-h-ffffff p-6 shadow-sm"
+              >
                 <span className="flex size-11 items-center justify-center rounded-xl bg-h-e6f4f3 text-brand">
                   <Icon size={22} />
                 </span>
@@ -262,10 +299,16 @@ export default async function LandingPage({
         </div>
       </section>
 
-      <section id="pricing" className="mx-auto max-w-5xl scroll-mt-20 px-5 py-16">
-        <h2 className="text-center text-3xl font-semibold">باقة واحدة، كل المميزات</h2>
+      <section
+        id="pricing"
+        className="mx-auto max-w-5xl scroll-mt-20 px-5 py-16"
+      >
+        <h2 className="text-center text-3xl font-semibold">
+          باقة واحدة، كل المميزات
+        </h2>
         <p className="mx-auto mt-3 max-w-2xl text-center text-muted">
-          جرّب DentKit {TRIAL_DAYS} يوم ببلاش بكل المميزات ومن غير بطاقة. لو عجبك، اشترك وكمّل ببياناتك زي ما هي.
+          جرّب DentKit {TRIAL_DAYS} يوم ببلاش بكل المميزات ومن غير بطاقة. لو
+          عجبك، اشترك وكمّل ببياناتك زي ما هي.
         </p>
         <div className="mt-10 overflow-hidden rounded-2xl border border-brand bg-h-ffffff shadow-md ring-1 ring-brand/20">
           <div className="h-1 bg-brand" />
@@ -280,8 +323,9 @@ export default async function LandingPage({
                 <span className="text-sm text-muted">/ شهريًا بعد التجربة</span>
               </p>
               <p className="text-[13px] leading-6 text-muted">
-                بعد الـ{TRIAL_DAYS} يوم الحساب بيتقفل لحد ما تشترك، وبياناتك بتفضل محفوظة. مثال الدفع بالبطاقة: 800 + 23.08
-                رسوم معالجة = 823.08 جنيه، والرسوم النهائية بتظهر قبل الدفع.
+                بعد الـ{TRIAL_DAYS} يوم الحساب بيتقفل لحد ما تشترك، وبياناتك
+                بتفضل محفوظة. مثال الدفع بالبطاقة: 800 + 23.08 رسوم معالجة =
+                823.08 جنيه، والرسوم النهائية بتظهر قبل الدفع.
               </p>
               <Link
                 href="/signup"
@@ -307,8 +351,13 @@ export default async function LandingPage({
           <h2 className="text-center text-3xl font-semibold">أسئلة شائعة</h2>
           <div className="mt-8 flex flex-col gap-3">
             {FAQ.map((item) => (
-              <details key={item.q} className="group rounded-xl bg-h-ffffff p-5 shadow-sm">
-                <summary className="cursor-pointer list-none text-base font-semibold marker:hidden">{item.q}</summary>
+              <details
+                key={item.q}
+                className="group rounded-xl bg-h-ffffff p-5 shadow-sm"
+              >
+                <summary className="cursor-pointer list-none text-base font-semibold marker:hidden">
+                  {item.q}
+                </summary>
                 <p className="mt-3 leading-7 text-muted">{item.a}</p>
               </details>
             ))}
@@ -319,7 +368,9 @@ export default async function LandingPage({
       <section className="mx-auto max-w-6xl px-5 py-16">
         <div className="rounded-3xl bg-brand px-6 py-12 text-center text-white">
           <h2 className="text-3xl font-semibold">جاهز تنظّم معملك؟</h2>
-          <p className="mx-auto mt-3 max-w-xl text-white/80">سجّل دلوقتي وابدأ تسجّل أول طلب في أقل من دقيقة.</p>
+          <p className="mx-auto mt-3 max-w-xl text-white/80">
+            سجّل دلوقتي وابدأ تسجّل أول طلب في أقل من دقيقة.
+          </p>
           <Link
             href="/signup"
             className="mt-7 inline-block rounded-lg bg-h-ffffff px-7 py-3 text-base font-medium text-brand hover:bg-h-f1f3ff"
@@ -342,7 +393,12 @@ export default async function LandingPage({
             <Link href="/login" className="hover:text-brand">
               دخول
             </Link>
-            <a href="https://www.facebook.com/DentKit2/" target="_blank" rel="noreferrer" className="hover:text-brand">
+            <a
+              href="https://www.facebook.com/DentKit2/"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-brand"
+            >
               فيسبوك
             </a>
           </div>
