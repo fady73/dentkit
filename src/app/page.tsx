@@ -14,6 +14,7 @@ import {
 import { LandingMenu } from "@/components/landing-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { activeLabsCount, labsBadge } from "@/lib/landing-stats";
+import { InstallAppButton } from "@/components/install-app-button";
 import { ACTIVE_FEATURES, FEATURE_LABELS, OPEN_TO_ALL, TRIAL_DAYS, getLimit, hasFeature } from "@/lib/plans";
 
 // باقة واحدة: كل المميزات المتاحة في pro
@@ -74,7 +75,7 @@ const FEATURES = [
 const FAQ = [
   {
     q: "محتاج أنزّل برنامج؟",
-    a: "لا. النظام بيشتغل من المتصفح على الموبايل والكمبيوتر، وتقدر تضيفه على شاشة الموبايل زي أي تطبيق.",
+    a: "لا. النظام بيشتغل من المتصفح على الموبايل والكمبيوتر. ولو حابب، اضغط «نزّل التطبيق» وهيتثبّت في ثواني: أيقونة على الشاشة الرئيسية، ويفتح في شباك لوحده، والإشعارات توصلك. من غير متجر ولا مساحة كبيرة.",
   },
   {
     q: "فلوسي وبيانات الدكاترة متأمنة؟",
@@ -188,6 +189,8 @@ export default async function LandingPage({
               </a>
             </div>
             <p className="mt-4 text-[13px] text-muted">من غير كارت بنكي. تقدر تبدأ في دقيقة.</p>
+            {/* بيظهر بس لو الجهاز ينفع يثبّت التطبيق ولسه ما ثبّتهوش */}
+            <InstallAppButton className="mt-4" />
             {labs ? (
               <div className="mt-6 inline-flex items-center gap-3 rounded-xl border border-line bg-h-f8f9fc px-4 py-3">
                 <span className="text-2xl font-bold text-brand" dir="ltr">

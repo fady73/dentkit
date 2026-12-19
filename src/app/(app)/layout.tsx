@@ -25,6 +25,7 @@ import { OnboardingTour } from "@/components/onboarding-tour";
 import { PlanBanner } from "@/components/plan-banner";
 import type { Role } from "@/lib/domain/status";
 import { NOUNS, formatCount } from "@/lib/domain/arabic";
+import { InstallAppButton } from "@/components/install-app-button";
 import { signOut } from "../(auth)/actions";
 
 // العدادات بتتحمل بعد ما الهيكل يظهر، فالصفحة متستناش 3 استعلامات قبل أول رسم
@@ -120,6 +121,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </Suspense>
       </div>
       <div className="border-t border-white/10 px-3 pt-3">
+        {/* بيختفي لوحده لو التطبيق متثبّت ومفتوح من الأيقونة */}
+        <InstallAppButton variant="sidebar" className="mb-2" />
         <div className="flex items-center gap-2.5 px-2">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-[13px] font-semibold text-white">
             {initial}

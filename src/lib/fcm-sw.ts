@@ -5,18 +5,59 @@ import { APP_ICON, BADGE_ICON } from "@/lib/app-icons";
 // من غير ما نكرر القيم في ملف ثابت. بيستقبل الرسايل (data فقط) ويعرض الإشعار بالعربي.
 // لو الموقع مفتوح في تاب ظاهر، Firebase بيبعت الرسالة للصفحة (onMessage) مش لـ onBackgroundMessage،
 // والصفحة بتعرضها بنفسها (showForegroundNotification في lib/fcm-client).
+/** اسم الكاش: غيّر الرقم لو صفحة "مفيش نت" اتغيرت عشان الأجهزة تاخد الجديدة */
+export const OFFLINE_CACHE = "dentkit-offline-v1";
+export const OFFLINE_URL = "/offline";
+
 export function buildServiceWorker(config: FirebaseWebConfig): string {
-  return `importScripts("https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js");
-importScripts("https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging-compat.js");
+  return `// ===== التطبيق (PWA) =====
+// صفحة "مفيش نت" بتتخزن وقت التثبيت، وأي فتح لصفحة من غير نت بيعرضها بدل صفحة خطأ المتصفح.
+// مفيش تخزين لأي صفحة فيها بيانات المعمل: الصفحات دايمًا من الشبكة.
+const OFFLINE_CACHE = "${OFFLINE_CACHE}";
+const OFFLINE_URL = "${OFFLINE_URL}";
 
-firebase.initializeApp(${JSON.stringify(config)});
+self.addEventListener("install", (event) => {
+  self.skipWaiting();
+  event.waitUntil(
+    caches
+      .open(OFFLINE_CACHE)
+      .then((cache) => cache.addAll([OFFLINE_URL, "${APP_ICON}"]))
+      .catch(() => undefined),
+  );
+});
 
-const messaging = firebase.messaging();
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith("dentkit-offline-") && key !== OFFLINE_CACHE).map((key) => caches.delete(key))))
+      .then(() => self.clients.claim()),
+  );
+});
 
-self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET" || request.mode !== "navigate") return;
+  event.respondWith(
+    fetch(request).catch(() =>
+      caches.match(OFFLINE_URL).then((cached) => cached || new Response("مفيش اتصال بالإنترنت", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } })),
+    ),
+  );
+});
 
-messaging.onBackgroundMessage((payload) => {
+// ===== الإشعارات (Firebase) =====
+// لو مكتبة Firebase ما اتحمّلتش، التطبيق نفسه (التثبيت وصفحة مفيش نت) يفضل شغال.
+let messaging = null;
+try {
+  importScripts("https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js");
+  importScripts("https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging-compat.js");
+  firebase.initializeApp(${JSON.stringify(config)});
+  messaging = firebase.messaging();
+} catch (error) {
+  messaging = null;
+}
+
+if (messaging) messaging.onBackgroundMessage((payload) => {
   // رسالة فيها notification بيعرضها Firebase لوحده، فمنكررهاش. رسايلنا data فقط.
   if (payload.notification) return;
   const data = payload.data || {};

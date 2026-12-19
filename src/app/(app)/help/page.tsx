@@ -18,6 +18,7 @@ import { requireSession } from "@/lib/session";
 import { ORDER_STATUSES, STATUS_LABELS } from "@/lib/domain/status";
 import { TOUR_QUERY } from "@/lib/onboarding";
 import { SETTINGS_TABS } from "@/lib/settings-tabs";
+import { InstallAppButton } from "@/components/install-app-button";
 
 // جوجل درايف: خطوات الربط وأسئلته (بتطابق تبويب "جوجل درايف" في الإعدادات وصفحة /api/google/drive)
 const DRIVE_STEPS = [
@@ -173,6 +174,9 @@ export default async function HelpPage() {
           </p>
         </div>
       </Card>
+
+      {/* التطبيق على الموبايل: بيختفي لو مفتوح من الأيقونة بالفعل (بيعرض "متثبّت") */}
+      <InstallAppButton variant="card" />
 
       {isOwner ? (
         <Card>

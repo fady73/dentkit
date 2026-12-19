@@ -34,6 +34,8 @@ const PUBLIC_PATHS = [
   "/badge",
   "/apple-icon",
   "/manifest.webmanifest",
+  // صفحة "مفيش نت" بتاعة التطبيق (الـ service worker بيخزنها)
+  "/offline",
 ];
 
 function isPublic(pathname: string) {
