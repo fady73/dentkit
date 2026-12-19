@@ -1,7 +1,7 @@
 import { createAdminClient, hasAdminKey } from "@/lib/supabase/admin";
 
 /** أقل عدد نعرضه في الصفحة الرئيسية. تحته الجملة بتختفي بدل ما تبان صغيرة */
-export const MIN_LABS_TO_SHOW = 5;
+export const MIN_LABS_TO_SHOW = 18;
 
 /** بنعرض العدد الحقيقي للمعامل، من غير تقريب أو زيادة وهمية */
 export function labsBadge(count: number | null): string | null {
