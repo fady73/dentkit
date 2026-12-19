@@ -205,7 +205,8 @@ export default async function OrderPage({
     paidOnOrder = allocations[order.id]?.paid ?? 0;
   }
 
-  const targets = availableTargets({ from: order.status, cancelled, role: ctx.role });
+  // الفني من غير صلاحية تغيير الحالة مبيشوفش الزرار (والـ DB بترفض برضه)
+  const targets = ctx.perms.changeStatus ? availableTargets({ from: order.status, cancelled, role: ctx.role }) : [];
   const suggestedTarget = nextStatus(order.status);
   const defaultTarget = suggestedTarget && targets.includes(suggestedTarget) ? suggestedTarget : targets[0];
 
@@ -454,7 +455,7 @@ export default async function OrderPage({
             ) : null}
 
 
-            {!cancelled ? (
+            {!cancelled && ctx.perms.createOrders ? (
               <section className="no-print flex flex-col gap-2 rounded-xl bg-h-ffffff p-4 shadow-sm">
                 <span className="px-2 py-1 text-xs font-semibold text-h-6e7978">إجراءات سريعة</span>
                 <Link

@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Stethoscope,
   TrendingUp,
+  Users,
   Wallet,
 } from "lucide-react";
 import clsx from "clsx";
@@ -42,7 +43,8 @@ const GROUPS = [
   {
     label: "الإدارة",
     items: [
-      // الفريق تبويب جوه الإعدادات
+      // مين عليه إيه من الطلبات. إدارة الحسابات نفسها تبويب جوه الإعدادات
+      { href: "/team", label: "شغل الفريق", icon: Users, ownerOnly: true, strictOwner: true },
       { href: "/settings", label: "الإعدادات والفريق", icon: Settings, ownerOnly: true, strictOwner: true },
       { href: "/subscription", label: "الاشتراك", icon: CreditCard, ownerOnly: true, strictOwner: true },
       { href: "/support", label: "الدعم الفني", icon: LifeBuoy, ownerOnly: true, strictOwner: true },
@@ -84,7 +86,10 @@ export function SidebarNav({
   hidden = [],
   isAdmin = false,
   labPageLive = false,
+  canCreateOrders = true,
 }: {
+  /** الفني ممكن مايبقاش ليه صلاحية تسجيل طلبات */
+  canCreateOrders?: boolean;
   role: Role;
   /** صفحة المعمل منشورة وبتستقبل طلبات: خانة "طلبات الصفحة" بتظهر */
   labPageLive?: boolean;
@@ -114,18 +119,20 @@ export function SidebarNav({
 
   return (
     <nav className="flex flex-col gap-4 px-3">
-      <Link
-        href="/orders/new"
-        data-tour="nav:/orders/new"
-        aria-current={newOrderActive ? "page" : undefined}
-        className={clsx(
-          "flex h-10 items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors",
-          newOrderActive ? "bg-white text-brand-dark" : "bg-accent text-brand-dark hover:bg-white",
-        )}
-      >
-        <Plus size={18} strokeWidth={2.2} />
-        طلب جديد
-      </Link>
+      {canCreateOrders ? (
+        <Link
+          href="/orders/new"
+          data-tour="nav:/orders/new"
+          aria-current={newOrderActive ? "page" : undefined}
+          className={clsx(
+            "flex h-10 items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors",
+            newOrderActive ? "bg-white text-brand-dark" : "bg-accent text-brand-dark hover:bg-white",
+          )}
+        >
+          <Plus size={18} strokeWidth={2.2} />
+          طلب جديد
+        </Link>
+      ) : null}
       {groups.map((group) => (
         <div key={group.label} className="flex flex-col gap-0.5">
           <p className="px-3 pb-1 text-[11px] font-medium tracking-wide text-white/40">{group.label}</p>

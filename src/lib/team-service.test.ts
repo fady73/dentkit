@@ -8,6 +8,7 @@ import {
   isRateLimited,
   removeTechnician,
   suspendTechnician,
+  updateTechnicianPerms,
   type AuthCreateResult,
   type ProfileWrite,
   type TeamMember,
@@ -85,13 +86,17 @@ function fakePorts(overrides: Overrides = {}) {
       log("revokeSessions", id);
       return o.revokeOk;
     },
+    async unassignOpenOrders(id) {
+      log("unassignOpenOrders", id);
+      return 2;
+    },
   };
   const names = () => calls.map((call) => call.name);
   const find = (name: string) => calls.filter((call) => call.name === name);
   return { ports, calls, names, find };
 }
 
-const MUTATIONS = ["createAuthUser", "insertProfile", "deleteAuthUser", "updateAuthUser", "setProfile", "revokeSessions", "audit"];
+const MUTATIONS = ["createAuthUser", "insertProfile", "deleteAuthUser", "updateAuthUser", "setProfile", "revokeSessions", "audit", "unassignOpenOrders"];
 const touchedAdmin = (names: string[]) => names.some((name) => MUTATIONS.includes(name));
 
 describe("createTechnician", () => {
@@ -275,10 +280,10 @@ describe("suspendTechnician", () => {
     expect(touchedAdmin(fake.names())).toBe(false);
   });
 
-  it("إيقاف: audit، الحالة، الحظر، فصل الجلسات بالترتيب ده", async () => {
+  it("إيقاف: audit، الحالة، الحظر، فصل الجلسات، فك الإسناد بالترتيب ده", async () => {
     const fake = fakePorts();
-    expect(await suspendTechnician(fake.ports, { userId: TECH.id })).toEqual({ ok: true, sessionsRevoked: true });
-    expect(fake.names().filter((name) => MUTATIONS.includes(name))).toEqual(["audit", "setProfile", "updateAuthUser", "revokeSessions"]);
+    expect(await suspendTechnician(fake.ports, { userId: TECH.id })).toEqual({ ok: true, sessionsRevoked: true, unassigned: 2 });
+    expect(fake.names().filter((name) => MUTATIONS.includes(name))).toEqual(["audit", "setProfile", "updateAuthUser", "revokeSessions", "unassignOpenOrders"]);
     expect(fake.find("setProfile")[0].args).toEqual([TECH.id, { active: false }]);
     expect(fake.find("updateAuthUser")[0].args).toEqual([TECH.id, { banned: true }]);
   });
@@ -356,5 +361,61 @@ describe("isRateLimited", () => {
   it("بيتحجب عند الحد بالظبط", () => {
     expect(isRateLimited(RATE.password.max - 1, RATE.password)).toBe(false);
     expect(isRateLimited(RATE.password.max, RATE.password)).toBe(true);
+  });
+});
+
+describe("فك إسناد الطلبات المفتوحة", () => {
+  it("الإيقاف بيفك إسناد طلبات الفني المفتوحة", async () => {
+    const fake = fakePorts();
+    const result = await suspendTechnician(fake.ports, { userId: TECH.id });
+    expect(result).toMatchObject({ ok: true, unassigned: 2 });
+    expect(fake.find("unassignOpenOrders")[0].args).toEqual([TECH.id]);
+  });
+
+  it("المسح بيفك الإسناد قبل ما يمسح الحساب", async () => {
+    const fake = fakePorts();
+    await removeTechnician(fake.ports, { userId: TECH.id });
+    const names = fake.names();
+    expect(names.indexOf("unassignOpenOrders")).toBeGreaterThan(-1);
+    expect(names.indexOf("unassignOpenOrders")).toBeLessThan(names.indexOf("deleteAuthUser"));
+  });
+});
+
+describe("updateTechnicianPerms", () => {
+  const perms = { createOrders: false, changeStatus: true, allOrders: false };
+
+  it("غير المالك: مرفوض من غير أي تغيير", async () => {
+    const fake = fakePorts({ owner: false });
+    expect(await updateTechnicianPerms(fake.ports, { userId: TECH.id, perms })).toMatchObject({ ok: false, code: "forbidden" });
+    expect(touchedAdmin(fake.names())).toBe(false);
+  });
+
+  it("المالك نفسه مش فني: مش موجود", async () => {
+    const fake = fakePorts();
+    expect(await updateTechnicianPerms(fake.ports, { userId: OWNER.id, perms })).toMatchObject({ ok: false, code: "not_found" });
+  });
+
+  it("بيكتب السجل الأول وبعدين الأعمدة", async () => {
+    const fake = fakePorts();
+    const result = await updateTechnicianPerms(fake.ports, { userId: TECH.id, perms });
+    expect(result).toMatchObject({ ok: true });
+    const names = fake.names();
+    expect(names.indexOf("audit")).toBeLessThan(names.indexOf("setProfile"));
+    expect(fake.find("setProfile")[0].args).toEqual([
+      TECH.id,
+      { can_create_orders: false, can_change_status: true, sees_all_orders: false },
+    ]);
+  });
+
+  it("مفيش تغيير: مفيش كتابة", async () => {
+    const fake = fakePorts();
+    await updateTechnicianPerms(fake.ports, { userId: TECH.id, perms: { createOrders: true, changeStatus: true, allOrders: true } });
+    expect(touchedAdmin(fake.names())).toBe(false);
+  });
+
+  it("السجل فشل: مفيش تغيير", async () => {
+    const fake = fakePorts({ auditFails: true });
+    expect(await updateTechnicianPerms(fake.ports, { userId: TECH.id, perms })).toMatchObject({ ok: false, code: "audit" });
+    expect(fake.find("setProfile")).toHaveLength(0);
   });
 });

@@ -21,6 +21,8 @@ const PUBLIC_PATHS = [
   "/send",
   "/d",
   "/l",
+  // لينك دعوة الفني: الفني لسه معندوش حساب
+  "/join",
   "/sitemap.xml",
   "/robots.txt",
   "/privacy",
@@ -103,7 +105,7 @@ export async function proxy(request: NextRequest) {
     return redirectTo(new URL("/today", request.url));
   }
 
-  if (pathname === "/d" || pathname.startsWith("/d/") || pathname.startsWith("/track/r/")) {
+  if (pathname === "/d" || pathname.startsWith("/d/") || pathname.startsWith("/track/r/") || pathname.startsWith("/join/")) {
     response.headers.set("Referrer-Policy", "no-referrer");
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
   }

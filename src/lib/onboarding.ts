@@ -48,7 +48,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
   {
     target: "nav:/settings",
     title: "الإعدادات والفريق",
-    body: "بيانات المعمل، أنواع الشغل، وتضيف الفنيين اللي شغالين معاك عشان كل واحد يدخل بحسابه.",
+    body: "هنا كل إعدادات المعمل: بياناته اللي بتظهر على الفواتير، أنواع الشغل وأسعارها، طرق الدفع، ربط جوجل درايف عشان ترفع صور الحالات وملفات المسح، والفنيين اللي شغالين معاك.",
   },
   {
     target: "search",
@@ -63,13 +63,21 @@ export const TOUR_STEPS: readonly TourStep[] = [
   {
     target: null,
     title: "يلا نبدأ 🚀",
-    body: "أول خطوة: ضيف أول دكتور بتشتغل معاه. بعدها حدد أسعاره وسجّل أول طلب.",
+    body: "كارت «جهّز معملك» في نظرة عامة هيمشي معاك خطوة بخطوة: بيانات المعمل، أول دكتور، الأسعار، جوجل درايف، وأول طلب.",
   },
 ];
 
 export type SetupCounts = { doctors: number; prices: number; orders: number };
 
+export type SetupState = SetupCounts & {
+  /** اسم المعمل وموبايله وعنوانه متسجلين (بيظهروا على الفواتير وإذن التسليم) */
+  labInfo: boolean;
+  /** جوجل درايف: "off" = مش متاح على السيرفر، فالخطوة بتختفي */
+  drive: "done" | "todo" | "off";
+};
+
 export type SetupStep = {
+  key: "lab" | "doctor" | "prices" | "drive" | "order";
   title: string;
   why: string;
   done: boolean;
@@ -78,28 +86,48 @@ export type SetupStep = {
 };
 
 /** خطوات "جهّز معملك": كل خطوة معاها هي ليه مهمة، والخطوة الجاية بس هي اللي زرارها أساسي */
-export function setupSteps(counts: SetupCounts, firstDoctorId: string | null): SetupStep[] {
-  return [
+export function setupSteps(state: SetupState, firstDoctorId: string | null): SetupStep[] {
+  const steps: SetupStep[] = [
     {
+      key: "lab",
+      title: "راجع بيانات المعمل",
+      why: "اسم المعمل وموبايله وعنوانه بيظهروا على الفواتير وإذن التسليم اللي بتطبعه للدكتور.",
+      done: state.labInfo,
+      href: "/settings?tab=lab",
+      action: "بيانات المعمل",
+    },
+    {
+      key: "doctor",
       title: "أضف أول دكتور",
       why: "كل طلب لازم يبقى تبع دكتور. الاسم والموبايل كفاية للبداية.",
-      done: counts.doctors > 0,
+      done: state.doctors > 0,
       href: "/doctors/new",
       action: "إضافة دكتور",
     },
     {
+      key: "prices",
       title: "حدّد أسعارك",
       why: "سعر كل نوع شغل للدكتور ده، عشان الطلبات تتحسب لوحدها ويطلع حسابه مظبوط.",
-      done: counts.prices > 0,
-      href: firstDoctorId ? `/doctors/${firstDoctorId}?tab=prices` : "/settings",
+      done: state.prices > 0,
+      href: firstDoctorId ? `/doctors/${firstDoctorId}?tab=prices` : "/settings?tab=work",
       action: "الأسعار",
     },
     {
+      key: "drive",
+      title: "اربط جوجل درايف",
+      why: "صور الحالة وملفات المسح بتترفع على درايف المعمل في مجلد اسمه DentKit. من غيره مش هتقدر ترفع ملفات مع الطلب.",
+      done: state.drive === "done",
+      href: "/settings?tab=drive",
+      action: "اربط درايف",
+    },
+    {
+      key: "order",
       title: "سجّل أول طلب",
       why: "أول شغلانة توصلك سجّلها، وتابعها من الاستلام للتسليم.",
-      done: counts.orders > 0,
+      done: state.orders > 0,
       href: "/orders/new",
       action: "طلب جديد",
     },
   ];
+  return state.drive === "off" ? steps.filter((step) => step.key !== "drive") : steps;
 }

@@ -1,4 +1,5 @@
 "use server";
+import { permErrorMessage } from "@/lib/team-perms";
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
@@ -120,6 +121,7 @@ function pickFiles(formData: FormData): File[] {
 
 export async function createOrder(_prev: OrderFormState, formData: FormData): Promise<OrderFormState> {
   const ctx = await requireSession();
+  if (!ctx.perms.createOrders) return { error: "صاحب المعمل مش مدّيك صلاحية تسجيل طلبات جديدة." };
   const supabase = await createClient();
 
   // حد الطلبات الشهري حسب الباقة
@@ -224,6 +226,8 @@ export async function createOrder(_prev: OrderFormState, formData: FormData): Pr
     .select("id, number")
     .single();
 
+  const permError = permErrorMessage(error?.message);
+  if (permError) return { error: permError };
   if (error?.message?.includes("subscription_expired")) {
     return { error: "فترة التجربة أو الاشتراك خلصت. اشترك من صفحة الاشتراك عشان تكمّل شغلك." };
   }
@@ -341,6 +345,7 @@ export async function changeStatus(_prev: ActionState, formData: FormData): Prom
   const note = text(formData, "note");
 
   if (!isOrderStatus(to)) return fail("اختار الحالة.");
+  if (!ctx.perms.changeStatus) return fail("صاحب المعمل مش مدّيك صلاحية تغيير حالة الطلب.");
 
   const { data: order } = await supabase
     .from("orders")
@@ -365,7 +370,7 @@ export async function changeStatus(_prev: ActionState, formData: FormData): Prom
     });
   }
   const { error } = await supabase.from("orders").update(patch).eq("id", orderId);
-  if (error) return fail(error.message || "ما قدرناش نغيّر الحالة.");
+  if (error) return fail(permErrorMessage(error.message) ?? (error.message || "ما قدرناش نغيّر الحالة."));
 
   await supabase.from("order_events").insert({
     order_id: orderId,

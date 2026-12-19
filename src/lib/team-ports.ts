@@ -111,6 +111,22 @@ export function createTeamPorts(input: { userDb: SupabaseClient; admin: Supabase
       return "failed";
     },
 
+    async unassignOpenOrders(id) {
+      const { data, error } = await admin
+        .from("orders")
+        .update({ assigned_to: null })
+        .eq("lab_id", actor.labId)
+        .eq("assigned_to", id)
+        .neq("status", "delivered")
+        .is("cancelled_at", null)
+        .select("id");
+      if (error) {
+        console.error("[team] unassign", error.message);
+        return 0;
+      }
+      return data?.length ?? 0;
+    },
+
     async revokeSessions(id) {
       const { error } = await admin.rpc("team_revoke_sessions", { p_user: id });
       if (error) console.error("[team] revoke sessions", error.message);

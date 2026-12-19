@@ -28,7 +28,17 @@ import { NOUNS, formatCount } from "@/lib/domain/arabic";
 import { signOut } from "../(auth)/actions";
 
 // العدادات بتتحمل بعد ما الهيكل يظهر، فالصفحة متستناش 3 استعلامات قبل أول رسم
-async function SidebarWithBadges({ role, hidden, labId }: { role: Role; hidden: string[]; labId: string }) {
+async function SidebarWithBadges({
+  role,
+  hidden,
+  labId,
+  canCreateOrders,
+}: {
+  role: Role;
+  hidden: string[];
+  labId: string;
+  canCreateOrders: boolean;
+}) {
   // رابط الأدمن بيظهر لأدمن المنصة بس (جدول platform_admins)
   // طلبات صفحة المعمل اللي ما نزلتش أوردر لوحدها بتتعد على خانة "الطلبات" (لو الباقة بتفتح الصفحة العامة بس)
   const [counts, platformAdmin, pendingTransfers, labPage] = await Promise.all([
@@ -54,6 +64,7 @@ async function SidebarWithBadges({ role, hidden, labId }: { role: Role; hidden: 
       hidden={hidden}
       isAdmin={isAdmin}
       labPageLive={labPage.live}
+      canCreateOrders={canCreateOrders}
     />
   );
 }
@@ -102,8 +113,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </div>
       {/* القايمة بس هي اللي بتسكرول لو الشاشة قصيرة، واللوجو والحساب ثابتين */}
       <div className="min-h-0 flex-1 overflow-y-auto pb-4">
-        <Suspense fallback={<SidebarNav role={ctx.role} hidden={hidden} isAdmin={false} />}>
-          <SidebarWithBadges role={ctx.role} hidden={hidden} labId={ctx.lab.id} />
+        <Suspense
+          fallback={<SidebarNav role={ctx.role} hidden={hidden} isAdmin={false} canCreateOrders={ctx.perms.createOrders} />}
+        >
+          <SidebarWithBadges role={ctx.role} hidden={hidden} labId={ctx.lab.id} canCreateOrders={ctx.perms.createOrders} />
         </Suspense>
       </div>
       <div className="border-t border-white/10 px-3 pt-3">

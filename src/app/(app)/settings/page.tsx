@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 import clsx from "clsx";
-import { Banknote, BellRing, Building2, Globe, HardDrive, KeyRound, Link2, MapPin, Palette, Phone, Settings, Users, Wallet } from "lucide-react";
+import { MapPin, Phone, Settings } from "lucide-react";
 import { CLAIM_METHOD_LABELS, type ClaimMethod } from "@/lib/domain/payment-claims";
 import { ConfirmButton } from "@/components/confirm-delete";
 import { ThemeSwitch } from "@/components/theme-toggle";
@@ -30,40 +30,13 @@ import { FeatureLock } from "@/components/feature-lock";
 import { TeamPanel } from "./team-panel";
 import { LabPagePanel } from "./lab-page-panel";
 import { isTeamFlash } from "@/lib/team-ui";
+import { SETTINGS_TABS as TABS, type SettingsTabKey } from "@/lib/settings-tabs";
 
 export const metadata = { title: "الإعدادات | DentKit" };
 
 const fieldClass = inputClass;
 
-const TABS = [
-  { key: "lab", label: "بيانات المعمل", icon: Building2, description: "الاسم والعنوان والموبايل بتظهر على الفواتير وإذن التسليم" },
-  {
-    key: "work",
-    label: "أنواع الشغل والأسعار",
-    icon: Banknote,
-    description: "التركيبات اللي بتظهر في الطلب، وطريقة حسابها، وسعرها الافتراضي",
-  },
-  {
-    key: "payments",
-    label: "طرق الدفع",
-    icon: Wallet,
-    description: "الطرق اللي الدكتور بيحوّل بيها وبيرفع إيصالها، وتفعيل أو قفل كل طريقة",
-  },
-  { key: "notifications", label: "الإشعارات", icon: BellRing, description: "تذكير الدكاترة بالفلوس المتأخرة" },
-  { key: "drive", label: "جوجل درايف", icon: HardDrive, description: "ملفات الطلبات بتترفع على درايف المعمل" },
-  { key: "cases", label: "رابط الحالات", icon: Link2, description: "الدكتور يفتح الرابط ويبعت الحالة بنفسه" },
-  {
-    key: "page",
-    label: "صفحة المعمل",
-    icon: Globe,
-    description: "صفحة عامة باسم معملك: أي دكتور (حتى لو مش عندك) يشوف خدماتك ويبعتلك طلب من غير حساب",
-  },
-  { key: "team", label: "الفريق", icon: Users, description: "أضف فني بإيميل وباسورد، وغيّر باسورده أو أوقفه" },
-  { key: "password", label: "كلمة المرور", icon: KeyRound, description: "غيّر باسورد حسابك بنفسك" },
-  { key: "appearance", label: "المظهر", icon: Palette, description: "الوضع الفاتح أو الداكن على الجهاز ده" },
-] as const;
-
-type TabKey = (typeof TABS)[number]["key"];
+type TabKey = SettingsTabKey;
 
 // حقول كل طريقة دفع في الإعدادات (handle هو اللي بيظهر للدكتور وبيتنسخ)
 const PAY_METHOD_FIELDS: {

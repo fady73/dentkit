@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { OrderForm } from "@/components/order-form";
 import { canUploadOrderFiles } from "@/lib/drive";
 import { requireSession } from "@/lib/session";
@@ -18,6 +19,7 @@ export default async function NewOrderPage({
   searchParams: Promise<{ from?: string; kind?: string; doctor?: string }>;
 }) {
   const ctx = await requireSession();
+  if (!ctx.perms.createOrders) redirect("/orders?perm=create");
   const { from, kind, doctor: doctorParam } = await searchParams;
   const supabase = await createClient();
   const isOwner = seesMoney(ctx.role);

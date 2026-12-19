@@ -1,4 +1,5 @@
 import type { AuditAction } from "@/lib/audit";
+import { PERM_COLUMN, PERM_KEYS, type TeamPerms } from "@/lib/team-perms";
 
 // منطق إدارة الفريق (إضافة فني، باسورد، إيقاف، مسح). مفيش هنا أي اتصال حقيقي بالداتابيز:
 // كل حاجة بتعدّي على TeamPorts، فنقدر نختبر القواعد بـ ports مزيّفة.
@@ -37,6 +38,18 @@ export type TeamMember = {
   active: boolean;
   created_at?: string;
   last_sign_in_at?: string | null;
+  can_create_orders?: boolean | null;
+  can_change_status?: boolean | null;
+  sees_all_orders?: boolean | null;
+};
+
+export type ProfilePatch = {
+  active?: boolean;
+  archived_at?: string | null;
+  email?: string;
+  can_create_orders?: boolean;
+  can_change_status?: boolean;
+  sees_all_orders?: boolean;
 };
 
 export type TeamAccess = { planName: string; usersLimit: number | null };
@@ -59,9 +72,11 @@ export interface TeamPorts {
   insertProfile(row: { id: string; fullName: string; email: string }): Promise<ProfileWrite>;
   deleteAuthUser(id: string): Promise<boolean>;
   updateAuthUser(id: string, attrs: { password?: string; email?: string; banned?: boolean }): Promise<boolean>;
-  setProfile(id: string, patch: { active?: boolean; archived_at?: string | null; email?: string }): Promise<ProfileWrite>;
+  setProfile(id: string, patch: ProfilePatch): Promise<ProfileWrite>;
   /** فصل كل جلسات المستخدم فورًا */
   revokeSessions(id: string): Promise<boolean>;
+  /** فك إسناد الطلبات المفتوحة (مش متسلمة ومش ملغية) من المستخدم ده. بيرجّع العدد */
+  unassignOpenOrders(id: string): Promise<number>;
 }
 
 export type TeamErrorCode = "forbidden" | "rate" | "limit" | "exists" | "invalid" | "not_found" | "failed" | "audit";
@@ -191,7 +206,7 @@ export async function changeTechnicianPassword(
 export async function suspendTechnician(
   ports: TeamPorts,
   input: { userId: string },
-): Promise<TeamResult<{ sessionsRevoked: boolean }>> {
+): Promise<TeamResult<{ sessionsRevoked: boolean; unassigned: number }>> {
   if (!(await ports.isOwner())) return fail("forbidden", "الإيقاف لصاحب المعمل بس.");
   const target = await findTechnician(ports, input.userId);
   if (isFail(target)) return target;
@@ -205,7 +220,9 @@ export async function suspendTechnician(
   }
   const banned = await ports.updateAuthUser(target.id, { banned: true });
   const revoked = await ports.revokeSessions(target.id);
-  return { ok: true, sessionsRevoked: banned && revoked };
+  // الطلبات المفتوحة ما تفضلش مسندة لحد موقوف: بترجع "مش متسندة" عشان المالك يوزّعها تاني
+  const unassigned = await ports.unassignOpenOrders(target.id).catch(() => 0);
+  return { ok: true, sessionsRevoked: banned && revoked, unassigned };
 }
 
 export async function activateTechnician(
@@ -254,6 +271,8 @@ export async function removeTechnician(
   await ports.setProfile(target.id, { active: false });
   await ports.updateAuthUser(target.id, { banned: true });
   await ports.revokeSessions(target.id);
+  // قبل المسح: الطلبات المفتوحة بترجع "مش متسندة" (المسح نفسه بيفضّي كل الإسنادات حتى المقفولة)
+  await ports.unassignOpenOrders(target.id).catch(() => 0);
 
   if (await ports.deleteAuthUser(target.id)) return { ok: true, mode: "deleted" };
 
@@ -272,4 +291,39 @@ export async function removeTechnician(
     console.error("[team] archive audit failed", error);
   }
   return { ok: true, mode: "archived" };
+}
+
+/** صلاحيات الفني من الصف بتاعه (العمود الناقص = مسموح) */
+export function memberPerms(member: TeamMember): TeamPerms {
+  return {
+    createOrders: member.can_create_orders !== false,
+    changeStatus: member.can_change_status !== false,
+    allOrders: member.sees_all_orders !== false,
+  };
+}
+
+export async function updateTechnicianPerms(
+  ports: TeamPorts,
+  input: { userId: string; perms: TeamPerms },
+): Promise<TeamResult<{ unassignedHidden: boolean }>> {
+  if (!(await ports.isOwner())) return fail("forbidden", "الصلاحيات لصاحب المعمل بس.");
+  const target = await findTechnician(ports, input.userId);
+  if (isFail(target)) return target;
+
+  const before = memberPerms(target);
+  const changed = PERM_KEYS.filter((key) => before[key] !== input.perms[key]);
+  if (!changed.length) return { ok: true, unassignedHidden: false };
+
+  const audited = await writeAudit(ports, "team_perms", {
+    ...targetDetails(target),
+    from: before,
+    to: input.perms,
+  });
+  if (audited) return audited;
+
+  const patch: ProfilePatch = {};
+  for (const key of PERM_KEYS) patch[PERM_COLUMN[key]] = input.perms[key];
+  const written = await ports.setProfile(target.id, patch);
+  if (written !== "ok") return fail("failed", "ما قدرناش نحفظ الصلاحيات. اتأكد إن تحديث قاعدة البيانات 057 اتطبّق.");
+  return { ok: true, unassignedHidden: !input.perms.allOrders };
 }

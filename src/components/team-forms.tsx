@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { Check, Copy, KeyRound, MessageCircle, RefreshCw, X } from "lucide-react";
+import { Check, Copy, KeyRound, Link2, MessageCircle, RefreshCw, X } from "lucide-react";
 import { buttonClass, Field, inputClass } from "@/components/ui";
-import { changeTechnicianPassword, createTechnician } from "@/app/(app)/users/actions";
+import { changeTechnicianPassword, createInviteLink, createTechnician } from "@/app/(app)/users/actions";
+import { INVITE_DAYS } from "@/lib/invite-constants";
 import { generatePassword } from "@/lib/password-gen";
 import { technicianWhatsAppText, whatsAppShareLink } from "@/lib/team-ui";
 import { UpgradeLink } from "@/components/upgrade-link";
@@ -272,5 +273,68 @@ export function TechnicianPasswordButton({
         </div>
       ) : null}
     </>
+  );
+}
+
+/** لينك دعوة: الفني بيفتحه ويعمل حسابه بنفسه (من غير ما المالك يكتب إيميل وباسورد) */
+export function InviteLinkButton({ labName, disabled }: { labName: string; disabled?: boolean }) {
+  const [pending, startTransition] = useTransition();
+  const [url, setUrl] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  function create() {
+    setError(null);
+    startTransition(async () => {
+      const result = await createInviteLink();
+      if (result.ok) setUrl(result.url);
+      else setError(result.error);
+    });
+  }
+
+  async function copy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setError("ما قدرناش ننسخ. انسخ اللينك بإيدك.");
+    }
+  }
+
+  const message = url
+    ? [`أهلاً،`, `دي دعوة تنضم لفريق معمل ${labName} على DentKit.`, `افتح اللينك واعمل حسابك (صالح ${INVITE_DAYS} أيام ولمرة واحدة):`, url].join("\n")
+    : "";
+
+  return (
+    <div className="flex flex-col gap-3">
+      {url ? (
+        <div className="flex flex-col gap-2 rounded-lg border border-line bg-h-f8f9fc p-3">
+          <p className="text-[13px] text-muted">ابعت اللينك ده للفني. بيشتغل مرة واحدة وصالح {INVITE_DAYS} أيام.</p>
+          <p dir="ltr" className="break-all rounded-md bg-h-ffffff px-3 py-2 text-[13px]">
+            {url}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => copy(url)} className={buttonClass("secondary", "sm")}>
+              {copied ? <Check size={16} className="text-ok" /> : <Copy size={16} />}
+              {copied ? "اتنسخ" : "نسخ اللينك"}
+            </button>
+            <a href={whatsAppShareLink(message)} target="_blank" rel="noreferrer" className={buttonClass("primary", "sm")}>
+              <MessageCircle size={16} />
+              ابعته على واتساب
+            </a>
+            <button type="button" onClick={() => setUrl(null)} className={buttonClass("ghost", "sm")}>
+              لينك تاني
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" onClick={create} disabled={pending || disabled} className={buttonClass("primary", "sm")}>
+          <Link2 size={16} />
+          {pending ? "بنعمل اللينك..." : "اعمل لينك دعوة"}
+        </button>
+      )}
+      {error ? <p className="text-[13px] text-danger">{error}</p> : null}
+    </div>
   );
 }

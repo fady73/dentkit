@@ -34,7 +34,7 @@ describe("الإشعارات بعد نجاح العملية", () => {
     const code = read("src/app/(app)/orders/actions.ts");
     const fn = indexOfOrFail(code, "export async function changeStatus");
     const update = indexOfOrFail(code, 'supabase.from("orders").update(patch)', fn);
-    const failure = indexOfOrFail(code, 'return fail(error.message || "ما قدرناش نغيّر الحالة.")', update);
+    const failure = indexOfOrFail(code, 'return fail(permErrorMessage(error.message) ?? (error.message || "ما قدرناش نغيّر الحالة."))', update);
     expect(indexOfOrFail(code, "techStatusNotify(", fn)).toBeGreaterThan(failure);
   });
 

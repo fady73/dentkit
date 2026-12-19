@@ -1,3 +1,4 @@
+import type { TeamPerms } from "@/lib/team-perms";
 import type { OrderStatus, Role } from "@/lib/domain/status";
 import type { UnitType } from "@/lib/domain/pricing";
 
@@ -59,6 +60,8 @@ export type SessionContext = {
   fullName: string;
   role: Role;
   lab: LabRow;
+  /** صلاحيات الفني (المالك كله مسموح). migration 057 */
+  perms: TeamPerms;
 };
 
 export function orderCode(number: number): string {

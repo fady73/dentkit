@@ -14,6 +14,8 @@ export type TeamFlash =
   | "rate"
   | "forbidden"
   | "not_found"
+  | "perms"
+  | "invite_revoked"
   | "failed";
 
 export const TEAM_FLASH_CODES: readonly TeamFlash[] = [
@@ -26,6 +28,8 @@ export const TEAM_FLASH_CODES: readonly TeamFlash[] = [
   "rate",
   "forbidden",
   "not_found",
+  "perms",
+  "invite_revoked",
   "failed",
 ];
 

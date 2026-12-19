@@ -13,15 +13,19 @@ import {
   createTechnician as createTechnicianService,
   removeTechnician as removeTechnicianService,
   suspendTechnician as suspendTechnicianService,
+  updateTechnicianPerms as updateTechnicianPermsService,
   type TeamFail,
 } from "@/lib/team-service";
+import { createInvite as createInviteService, revokeInvite as revokeInviteService } from "@/lib/invite-service";
+import { createOwnerInvitePorts } from "@/lib/invite-ports";
+import { getOrigin } from "@/lib/origin";
 import { createTeamPorts } from "@/lib/team-ports";
 import type { TeamActionResult, TeamFlash } from "@/lib/team-ui";
 import { fireNotify, fireUsersLimit } from "@/lib/notify-hooks";
 import { passwordChangedNotify } from "@/lib/notify-events";
 
 // إضافة الفني وكل إدارته بتحصل من السيرفر بس. الحساب بيتعمل بـ service role، بعد ما team-service
-// يتأكد إن اللي بينفّذ مالك (is_owner()) وإن الفني تبع معمله. مفيش دعوات بالإيميل.
+// يتأكد إن اللي بينفّذ مالك (is_owner()) وإن الفني تبع معمله. الدعوة بلينك في invite-service.
 
 async function teamContext() {
   const ctx = await requireSession();
@@ -157,4 +161,57 @@ export async function removeTechnician(formData: FormData): Promise<void> {
   if ("fatal" in result) back("failed");
   if (!result.ok) back(flashFor(result));
   back(result.mode === "archived" ? "archived" : "deleted");
+}
+
+// ===== صلاحيات الفني =====
+
+export async function updateTechnicianPerms(formData: FormData): Promise<void> {
+  const team = await teamContext();
+  if (!team) back("failed");
+  const on = (name: string) => formData.get(name) === "on";
+  const result = await guarded(() =>
+    updateTechnicianPermsService(team.ports, {
+      userId: String(formData.get("user_id") ?? ""),
+      perms: { createOrders: on("create_orders"), changeStatus: on("change_status"), allOrders: on("all_orders") },
+    }),
+  );
+  if ("fatal" in result) back("failed");
+  if (!result.ok) back(flashFor(result));
+  back("perms");
+}
+
+// ===== دعوة بلينك =====
+
+async function inviteContext() {
+  const ctx = await requireSession();
+  if (!hasAdminKey()) return null;
+  const access = await getLabAccess(ctx.lab.id);
+  return {
+    ports: createOwnerInvitePorts({
+      userDb: await createClient(),
+      admin: createAdminClient(),
+      actor: { userId: ctx.userId, email: ctx.email, labId: ctx.lab.id },
+    }),
+    access: { planName: planName(access.plan), usersLimit: getLimit(access, "users") },
+  };
+}
+
+export type InviteActionResult = { ok: true; url: string } | { ok: false; error: string };
+
+export async function createInviteLink(): Promise<InviteActionResult> {
+  const invite = await inviteContext();
+  if (!invite) return { ok: false, error: "دعوة الفنيين محتاجة إعداد على السيرفر. كلّم الدعم." };
+  const result = await guarded(() => createInviteService(invite.ports, invite.access));
+  if ("fatal" in result) return { ok: false, error: "حصلت مشكلة. جرّب تاني." };
+  if (!result.ok) return { ok: false, error: result.message };
+  revalidatePath("/settings");
+  return { ok: true, url: `${await getOrigin()}/join/${result.token}` };
+}
+
+export async function revokeInviteLink(formData: FormData): Promise<void> {
+  const invite = await inviteContext();
+  if (!invite) back("failed");
+  const result = await guarded(() => revokeInviteService(invite.ports, { inviteId: String(formData.get("invite_id") ?? "") }));
+  if ("fatal" in result || !result.ok) back("failed");
+  back("invite_revoked");
 }

@@ -11,7 +11,7 @@ import { loadOrderAllocations } from "@/lib/order-payments";
 import { awaitingConfirmationIds } from "@/lib/doctor-link";
 import { fillMissingDoctors, listDoctorDirectory } from "@/lib/doctor-directory";
 import { OrdersFilters } from "@/components/orders-filters";
-import { Card, EmptyState, PageHeader, buttonClass } from "@/components/ui";
+import { Banner, Card, EmptyState, PageHeader, buttonClass } from "@/components/ui";
 import { requireSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { catalogNames, getCatalog } from "@/lib/queries";
@@ -43,7 +43,7 @@ const FILTER_MEANING: Record<string, string> = {
   cancelled: "الطلبات الملغية. مش بتتحسب في أي رقم تاني",
 };
 
-type Params = { status?: string; q?: string; from?: string; to?: string; page?: string; mine?: string };
+type Params = { status?: string; q?: string; from?: string; to?: string; page?: string; mine?: string; assignee?: string; perm?: string };
 
 function href(params: Params) {
   const search = new URLSearchParams();
@@ -87,6 +87,14 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   const page = Math.max(1, Number(params.page) || 1);
   // "طلباتي": الطلبات المتسندة للمستخدم الحالي (محتاج migration 047)
   const mine = params.mine === "1";
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const assignee = params.assignee === "none" || UUID.test(params.assignee ?? "") ? (params.assignee as string) : "";
+  let assigneeName: string | null = null;
+  if (isOwner && assignee === "none") assigneeName = "مش متسندة لحد";
+  else if (isOwner && assignee) {
+    const { data: person } = await supabase.from("profiles").select("full_name").eq("id", assignee).maybeSingle();
+    assigneeName = (person as { full_name?: string } | null)?.full_name ?? "فني";
+  }
 
   // طلبات صفحة المعمل بتنزل أوردرات عادية لوحدها. فلتر "من صفحة المعمل" بيعرضها، واللي ما نزلش (حد الباقة مثلًا)
   // بيظهر في شريط "محتاجة مراجعة" فوق القايمة.
@@ -142,11 +150,11 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       {requestsView ? null : <OrdersFilters status={status} q={q} from={from} to={to} mine={mine} />}
     </Card>
   );
-  const newOrderButton = (
+  const newOrderButton = ctx.perms.createOrders ? (
     <Link href="/orders/new" className={buttonClass("primary")}>
       طلب جديد
     </Link>
-  );
+  ) : null;
 
   // فتح فلتر صفحة المعمل = إشعارات طلبات الصفحة اتشافت (كل مستخدم إشعاراته، بالـ RLS)
   if (requestsView) {
@@ -182,6 +190,9 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     if (from) query = query.gte("due_date", from);
     if (to) query = query.lte("due_date", to);
     if (mine) query = query.eq("assigned_to", ctx.userId);
+    // من صفحة "شغل الفريق": طلبات فني معيّن، أو اللي مش متسندة لحد
+    if (isOwner && assignee === "none") query = query.is("assigned_to", null);
+    else if (isOwner && assignee) query = query.eq("assigned_to", assignee);
   }
 
   if (q && !requestsView) {
@@ -217,7 +228,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     }));
   const total = labPagePage ? labPagePage.total : (count ?? 0);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const base: Params = requestsView ? { status } : { status, q, from, to, mine: mine ? "1" : "" };
+  const base: Params = requestsView ? { status } : { status, q, from, to, mine: mine ? "1" : "", assignee };
   const exportParams = new URLSearchParams();
   if (status !== "all") exportParams.set("status", status);
   if (from) exportParams.set("from", from);
@@ -256,6 +267,22 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         }
       />
 
+      {params.perm === "create" ? (
+        <Banner tone="warn">صاحب المعمل مش مدّيك صلاحية تسجيل طلبات جديدة.</Banner>
+      ) : null}
+      {!ctx.perms.allOrders ? (
+        <Banner tone="ok">بتشوف الطلبات المسندة لك بس. لو محتاج تشوف طلب تاني كلّم صاحب المعمل.</Banner>
+      ) : null}
+      {assigneeName !== null ? (
+        <Banner tone="ok">
+          <span className="flex flex-wrap items-center justify-between gap-2">
+            <span>بتشوف طلبات: {assigneeName}</span>
+            <Link href="/orders" className="font-semibold underline">
+              كل الطلبات
+            </Link>
+          </span>
+        </Banner>
+      ) : null}
       {pendingStrip}
 
       {filtersCard(base)}
@@ -282,7 +309,10 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         {rows.length ? (
           <OrdersTable rows={rows} names={catalogNames(catalog)} showPrice={isOwner} today={today} />
         ) : (
-          <EmptyState title="مفيش طلبات في العرض ده." action={{ href: "/orders/new", label: "طلب جديد" }} />
+          <EmptyState
+            title="مفيش طلبات في العرض ده."
+            action={ctx.perms.createOrders ? { href: "/orders/new", label: "طلب جديد" } : undefined}
+          />
         )}
 
       {total > 0 ? (

@@ -21,7 +21,11 @@ export type AuditAction =
   | "payment_refund"
   | "lab_page_order"
   | "lab_page_request_dismiss"
-  | "order_assign";
+  | "order_assign"
+  | "team_perms"
+  | "team_invite"
+  | "team_invite_revoke"
+  | "team_join";
 
 /** userId = null: عملية أوتوماتيك من غير مستخدم (طلب من صفحة المعمل نزل أوردر لوحده) */
 type Actor = { userId: string | null; email: string | null };
@@ -72,4 +76,8 @@ export const AUDIT_LABELS: Record<string, string> = {
   lab_page_order: "طلب من صفحة المعمل نزل أوردر",
   lab_page_request_dismiss: "تجاهل طلب من صفحة المعمل",
   order_assign: "إسناد طلب لفني",
+  team_perms: "تغيير صلاحيات فني",
+  team_invite: "دعوة فني بلينك",
+  team_invite_revoke: "إلغاء دعوة فني",
+  team_join: "فني دخل من لينك الدعوة",
 };
