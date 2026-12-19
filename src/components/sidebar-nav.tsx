@@ -6,7 +6,6 @@ import {
   Banknote,
   ClipboardList,
   CreditCard,
-  Globe,
   LayoutDashboard,
   LifeBuoy,
   Plus,
@@ -19,7 +18,6 @@ import {
 } from "lucide-react";
 import clsx from "clsx";
 import type { Role } from "@/lib/domain/status";
-import { DOCTOR_REQUESTS_HREF } from "@/lib/doctor-requests-url";
 
 // القايمة: صفحات بس، و"طلب جديد" زرار فوق. الإشعارات في الجرس فوق، و"حسابي" و"إزاي أبدأ" تحت جنب اسمك.
 const GROUPS = [
@@ -57,22 +55,16 @@ const FINANCE_PATHS = ["/receivables", "/accounts"];
 
 function isActive(pathname: string, href: string, status: string | null) {
   if (href === "/receivables") return FINANCE_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
-  if (href === DOCTOR_REQUESTS_HREF) return pathname === "/orders" && status === "requests";
-  if (href === "/orders") {
-    if (pathname === "/orders") return status !== "requests";
-    return pathname.startsWith("/orders/") && pathname !== "/orders/new";
-  }
+  // "الطلبات" فيها كل الطلبات، ومنها اللي جاية من صفحة المعمل (فلتر «من صفحة المعمل» جوه الصفحة)
+  if (href === "/orders") return pathname === "/orders" || (pathname.startsWith("/orders/") && pathname !== "/orders/new");
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 // نص العلامة وعنوانها لكل خانة. الافتراضي "جديد": على "الطلبات" = طلبات مستلمة لسه متبدأتش + طلبات من صفحة المعمل محتاجة مراجعة.
 const BADGE_TEXT: Record<string, { title: string; text: (count: number) => string }> = {
   "/payments/transfers": { title: "تحويلات في انتظار التأكيد", text: (count) => `${count} معلّق` },
-  [DOCTOR_REQUESTS_HREF]: { title: "طلبات من صفحة المعمل محتاجة مراجعة", text: (count) => `${count} معلّق` },
 };
 
-// بيظهر تحت "الطلبات" بس لو صفحة المعمل منشورة واستقبال الطلبات شغال
-const LAB_PAGE_ITEM = { href: DOCTOR_REQUESTS_HREF, label: "طلبات الصفحة", icon: Globe, ownerOnly: false } as const;
 const DEFAULT_BADGE = {
   title: "طلبات جديدة: مستلمة لسه متبدأتش أو طلبات من صفحة المعمل محتاجة مراجعة",
   text: (count: number) => `${count} جديد`,
@@ -85,14 +77,11 @@ export function SidebarNav({
   badges = {},
   hidden = [],
   isAdmin = false,
-  labPageLive = false,
   canCreateOrders = true,
 }: {
   /** الفني ممكن مايبقاش ليه صلاحية تسجيل طلبات */
   canCreateOrders?: boolean;
   role: Role;
-  /** صفحة المعمل منشورة وبتستقبل طلبات: خانة "طلبات الصفحة" بتظهر */
-  labPageLive?: boolean;
   badges?: Partial<Record<string, number>>;
   /** صفحات مخفية من المنيو (مثلاً المصروفات في الباقة المجانية) */
   hidden?: readonly string[];
@@ -103,9 +92,7 @@ export function SidebarNav({
   const groups = GROUPS.map((group) => ({
     label: group.label,
     items: [
-      ...(group.label === "التشغيل" && labPageLive
-        ? [group.items[0], group.items[1], LAB_PAGE_ITEM, ...group.items.slice(2)]
-        : group.items),
+      ...group.items,
       ...(group.label === "الإدارة" && isAdmin ? [ADMIN_ITEM] : []),
     ].filter((item) => {
       if (hidden.includes(item.href)) return false;

@@ -108,7 +108,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   const pendingStrip = (
     <LabPagePendingStrip items={pendingReview.items} total={pendingReview.total} canManage={isOwner} />
   );
-  // نفس عداد خانة "طلبات الصفحة" في السايدبار: الطلبات اللي محتاجة مراجعة
+  // جزء من عداد "الطلبات" في السايدبار: الطلبات اللي محتاجة مراجعة
   const pendingRequests = requestsOn ? await getPendingRequests(ctx.lab.id, ctx.role) : 0;
   const filters = [
     ...FILTERS,

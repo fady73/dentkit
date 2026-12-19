@@ -9,8 +9,7 @@ import { requireSession } from "@/lib/session";
 import { ordersBadgeCount } from "@/lib/doctor-requests-url";
 import { getLabAccess } from "@/lib/plan-access";
 import { hasFeature } from "@/lib/plans";
-import { getLabPageLive, getLayoutCounts, getPendingRequests, getPendingTransfers } from "@/lib/layout-counts";
-import { DOCTOR_REQUESTS_HREF } from "@/lib/doctor-requests-url";
+import { getLayoutCounts, getPendingRequests, getPendingTransfers } from "@/lib/layout-counts";
 import { TransfersRealtime } from "@/components/transfers-realtime";
 import { RequestsRealtime } from "@/components/requests-realtime";
 import { currentPlatformAdmin } from "@/lib/platform-admin";
@@ -47,24 +46,21 @@ async function SidebarWithBadges({
     role === "owner" ? currentPlatformAdmin() : Promise.resolve(null),
     role === "owner" ? getPendingTransfers() : Promise.resolve(0),
     getLabAccess(labId).then(async (access) => {
-      if (!hasFeature(access, "lab_public_page")) return { pending: 0, live: false };
-      const [pending, live] = await Promise.all([getPendingRequests(labId, role), getLabPageLive(labId, role)]);
-      return { pending, live };
+      if (!hasFeature(access, "lab_public_page")) return { pending: 0 };
+      return { pending: await getPendingRequests(labId, role) };
     }),
   ]);
   const isAdmin = Boolean(platformAdmin);
-  // لو خانة "طلبات الصفحة" ظاهرة، عدّاد الطلبات المعلّقة بيبقى عليها، و"الطلبات" بتعد المستلم بس
+  // "الطلبات" خانة واحدة: العداد = المستلم اللي لسه متبدأش + طلبات صفحة المعمل اللي محتاجة مراجعة
   return (
     <SidebarNav
       role={role}
       badges={{
-        "/orders": labPage.live ? counts.received : ordersBadgeCount(counts.received, labPage.pending),
-        [DOCTOR_REQUESTS_HREF]: labPage.pending,
+        "/orders": ordersBadgeCount(counts.received, labPage.pending),
         "/payments/transfers": pendingTransfers,
       }}
       hidden={hidden}
       isAdmin={isAdmin}
-      labPageLive={labPage.live}
       canCreateOrders={canCreateOrders}
     />
   );
