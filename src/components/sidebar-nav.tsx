@@ -4,34 +4,29 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   Banknote,
-  BellRing,
-  BookOpen,
   ClipboardList,
   CreditCard,
   Globe,
-  KeyRound,
   LayoutDashboard,
-  PackageCheck,
   LifeBuoy,
-  PlusCircle,
+  Plus,
   Settings,
   ShieldCheck,
   Stethoscope,
   TrendingUp,
-  Users,
   Wallet,
 } from "lucide-react";
 import clsx from "clsx";
 import type { Role } from "@/lib/domain/status";
 import { DOCTOR_REQUESTS_HREF } from "@/lib/doctor-requests-url";
 
+// القايمة: صفحات بس، و"طلب جديد" زرار فوق. الإشعارات في الجرس فوق، و"حسابي" و"إزاي أبدأ" تحت جنب اسمك.
 const GROUPS = [
   {
     label: "التشغيل",
     items: [
       { href: "/today", label: "نظرة عامة", icon: LayoutDashboard, ownerOnly: false, techHidden: true },
       { href: "/orders", label: "الطلبات", icon: ClipboardList, ownerOnly: false },
-      { href: "/orders/new", label: "طلب جديد", icon: PlusCircle, ownerOnly: false },
       { href: "/doctors", label: "الدكاترة", icon: Stethoscope, ownerOnly: false },
     ],
   },
@@ -47,18 +42,10 @@ const GROUPS = [
   {
     label: "الإدارة",
     items: [
-      { href: "/settings?tab=team", label: "الفريق", icon: Users, ownerOnly: true, strictOwner: true },
-      { href: "/settings", label: "الإعدادات", icon: Settings, ownerOnly: true, strictOwner: true },
+      // الفريق تبويب جوه الإعدادات
+      { href: "/settings", label: "الإعدادات والفريق", icon: Settings, ownerOnly: true, strictOwner: true },
       { href: "/subscription", label: "الاشتراك", icon: CreditCard, ownerOnly: true, strictOwner: true },
       { href: "/support", label: "الدعم الفني", icon: LifeBuoy, ownerOnly: true, strictOwner: true },
-    ],
-  },
-  {
-    label: "حسابي",
-    items: [
-      { href: "/notifications", label: "الإشعارات", icon: BellRing, ownerOnly: false },
-      { href: "/profile", label: "حسابي وكلمة المرور", icon: KeyRound, ownerOnly: false },
-      { href: "/help", label: "إزاي أبدأ", icon: BookOpen, ownerOnly: false },
     ],
   },
 ] as const;
@@ -123,11 +110,25 @@ export function SidebarNav({
     }),
   })).filter((group) => group.items.length > 0);
 
+  const newOrderActive = pathname === "/orders/new";
+
   return (
-    <nav className="flex flex-col gap-5 px-3">
+    <nav className="flex flex-col gap-4 px-3">
+      <Link
+        href="/orders/new"
+        data-tour="nav:/orders/new"
+        aria-current={newOrderActive ? "page" : undefined}
+        className={clsx(
+          "flex h-10 items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors",
+          newOrderActive ? "bg-white text-brand-dark" : "bg-accent text-brand-dark hover:bg-white",
+        )}
+      >
+        <Plus size={18} strokeWidth={2.2} />
+        طلب جديد
+      </Link>
       {groups.map((group) => (
-        <div key={group.label} className="flex flex-col gap-1">
-          <p className="px-3 pb-1 text-[11px] font-medium text-white/45">{group.label}</p>
+        <div key={group.label} className="flex flex-col gap-0.5">
+          <p className="px-3 pb-1 text-[11px] font-medium tracking-wide text-white/40">{group.label}</p>
           {group.items.map(({ href, label, icon: Icon }) => {
             const active = isActive(pathname, href, status);
             const badge = badges[href] ?? 0;
@@ -139,18 +140,16 @@ export function SidebarNav({
                 data-tour={`nav:${href}`}
                 aria-current={active ? "page" : undefined}
                 className={clsx(
-                  "flex h-11 items-center gap-3 rounded-lg border-s-[3px] px-3 text-[15px] transition-colors",
-                  active
-                    ? "border-accent bg-brand-active font-medium text-white"
-                    : "border-transparent text-[#c9d6d5] hover:bg-brand-active/50 hover:text-white",
+                  "flex h-9 items-center gap-2.5 rounded-md px-3 text-[14px] transition-colors",
+                  active ? "bg-white/12 font-medium text-white" : "text-white/70 hover:bg-white/6 hover:text-white",
                 )}
               >
-                <Icon size={20} strokeWidth={1.6} />
-                {label}
+                <Icon size={18} strokeWidth={1.7} className={active ? "text-accent" : undefined} />
+                <span className="truncate">{label}</span>
                 {badge > 0 ? (
                   <span
                     title={badgeText.title}
-                    className="ms-auto rounded-full bg-accent px-2 py-0.5 text-[12px] font-medium text-brand-dark"
+                    className="ms-auto rounded-full bg-accent px-1.5 py-px text-[11px] font-semibold text-brand-dark"
                   >
                     {badgeText.text(badge)}
                   </span>

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { AlarmClock, LogOut } from "lucide-react";
+import { AlarmClock, BellRing, BookOpen, KeyRound, LogOut } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { NotificationBell } from "@/components/notification-bell";
 import { countUnread, loadHiddenKinds } from "@/lib/notifications-data";
@@ -97,31 +97,62 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // نفس محتوى السايدبار على الديسكتوب (ثابت) وعلى الموبايل (درج)
   const sidebarContent = (
     <>
-      <div className="mb-8 px-6">
+      <div className="mb-6 px-6">
         <BrandMark light />
       </div>
-      <Suspense fallback={<SidebarNav role={ctx.role} hidden={hidden} isAdmin={false} />}>
-        <SidebarWithBadges role={ctx.role} hidden={hidden} labId={ctx.lab.id} />
-      </Suspense>
-      <div className="mt-auto border-t border-white/10 px-5 pt-4">
-        <p className="truncate text-[15px] font-medium text-white">{ctx.lab.name}</p>
-        <p className="mt-0.5 truncate text-[13px] text-[#c9d6d5]">
-          {ctx.fullName} · {ctx.role === "owner" ? "صاحب المعمل" : "فني"}
-        </p>
-        <form action={signOut} className="mt-3">
-          <PushTokenField />
-          <button className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-white/25 text-sm font-medium text-white transition-colors hover:bg-white/10">
-            <LogOut size={16} className="rtl-flip" />
-            تسجيل الخروج
-          </button>
-        </form>
+      {/* القايمة بس هي اللي بتسكرول لو الشاشة قصيرة، واللوجو والحساب ثابتين */}
+      <div className="min-h-0 flex-1 overflow-y-auto pb-4">
+        <Suspense fallback={<SidebarNav role={ctx.role} hidden={hidden} isAdmin={false} />}>
+          <SidebarWithBadges role={ctx.role} hidden={hidden} labId={ctx.lab.id} />
+        </Suspense>
+      </div>
+      <div className="border-t border-white/10 px-3 pt-3">
+        <div className="flex items-center gap-2.5 px-2">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-[13px] font-semibold text-white">
+            {initial}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[14px] font-medium text-white">{ctx.lab.name}</p>
+            <p className="truncate text-[12px] text-white/55">
+              {ctx.fullName} · {ctx.role === "owner" ? "صاحب المعمل" : "فني"}
+            </p>
+          </div>
+          <form action={signOut}>
+            <PushTokenField />
+            <button
+              aria-label="تسجيل الخروج"
+              title="تسجيل الخروج"
+              className="flex size-8 items-center justify-center rounded-md text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              <LogOut size={16} className="rtl-flip" />
+            </button>
+          </form>
+        </div>
+        <div className="mt-2 grid grid-cols-3 gap-1 text-[12px]">
+          {[
+            { href: "/profile", label: "حسابي", icon: KeyRound },
+            { href: "/notifications", label: "الإشعارات", icon: BellRing },
+            { href: "/help", label: "إزاي أبدأ", icon: BookOpen },
+          ].map(({ href, label, icon: Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              data-tour={`nav:${href}`}
+              className="flex flex-col items-center gap-1 rounded-md py-2 text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              <Icon size={16} />
+              {label}
+            </Link>
+          ))}
+        </div>
       </div>
     </>
   );
 
+
   return (
     <div className="flex min-h-screen">
-      <aside className="no-print sticky top-0 hidden h-screen w-60 shrink-0 flex-col bg-brand-dark py-6 lg:flex">
+      <aside className="no-print sticky top-0 hidden h-screen w-60 shrink-0 flex-col bg-brand-dark pt-6 pb-3 lg:flex">
         {sidebarContent}
       </aside>
 
