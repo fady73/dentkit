@@ -45,7 +45,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const { start, end } = monthBounds(month);
   const supabase = await createClient();
 
-  // المصروفات وصافي الربح من باقة احترافي. المصروفات المتكررة كمان. ربح التركيبة وربح الدكتور في مؤسسات.
+  // كل التقارير (المصروفات، صافي الربح، ربح التركيبة وربح الدكتور) جوه الباقة الواحدة. القفل بيظهر بس لحساب قديم.
   const access = await getLabAccess(ctx.lab.id);
   if (!hasFeature(access, "expenses")) {
     return (
@@ -131,7 +131,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
   const costMissing = Boolean(costRes.error);
   const costRows = (costRes.data ?? []) as { doctor_id: string; procedure_code: string; order_pricing: unknown }[];
-  // تكلفة الطلبات المسلّمة لكل دكتور (لربح الدكتور في باقة مؤسسات)
+  // تكلفة الطلبات المسلّمة لكل دكتور (لربح الدكتور)
   const costByDoctor: Record<string, number> = {};
   for (const row of costRows) costByDoctor[row.doctor_id] = (costByDoctor[row.doctor_id] ?? 0) + costOf(row.order_pricing);
   const procedureProfit = profitByProcedure(

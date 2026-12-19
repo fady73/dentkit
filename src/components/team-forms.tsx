@@ -7,7 +7,6 @@ import { changeTechnicianPassword, createInviteLink, createTechnician } from "@/
 import { INVITE_DAYS } from "@/lib/invite-constants";
 import { generatePassword } from "@/lib/password-gen";
 import { technicianWhatsAppText, whatsAppShareLink } from "@/lib/team-ui";
-import { UpgradeLink } from "@/components/upgrade-link";
 
 // الباسورد بيفضل في ذاكرة المتصفح بس لحد ما المالك يقفل الكارت. السيرفر مبيرجّعوش.
 
@@ -94,7 +93,7 @@ function Credentials({ created, labName, onDone, doneLabel }: { created: Created
   );
 }
 
-export function CreateTechnicianForm({ labName, upgradeHref }: { labName: string; upgradeHref: string | null }) {
+export function CreateTechnicianForm({ labName }: { labName: string }) {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -155,11 +154,6 @@ export function CreateTechnicianForm({ labName, upgradeHref }: { labName: string
       {error ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-h-fda29b bg-h-fef3f2 px-3 py-2 text-sm text-danger">
           <span>{error.message}</span>
-          {error.code === "limit" && upgradeHref ? (
-            <UpgradeLink href={upgradeHref} className={buttonClass("primary", "sm")}>
-              رقّي الآن
-            </UpgradeLink>
-          ) : null}
         </div>
       ) : null}
       <button type="submit" disabled={pending} className={buttonClass("primary")}>

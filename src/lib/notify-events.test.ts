@@ -198,7 +198,9 @@ describe("plan_limit: حد الباقة", () => {
     const blocked = rowsOf(planLimitNotify({ labId: LAB, limitKey: "orders", level: "full", used: 3, limit: 10, period: "p" }))[0];
     expect(blocked.title).toContain("وصلت");
     expect(blocked.body).toContain("10 من 10");
-    expect(warn.url).toBe("/subscription");
+    // باقة واحدة: مفيش أعلى منها نرقّي لها، فالحد الزيادة بيتطلب من الدعم الفني
+    expect(warn.url).toBe("/support");
+    expect(warn.body).not.toContain("رقّي");
   });
 });
 

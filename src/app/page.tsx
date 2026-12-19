@@ -197,9 +197,9 @@ export default async function LandingPage({
                   {labs}
                 </span>
                 <span className="text-sm leading-5 text-h-3e4948">
-                  معمل أسنان بيشغّلوا طلباتهم
+                  معمل أسنان مشتركين معانا
                   <br />
-                  وحساباتهم على DentKit
+                  وبيستخدموا DentKit لمتابعة شغلهم
                 </span>
               </div>
             ) : null}

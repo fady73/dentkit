@@ -78,7 +78,7 @@ export default async function LabPublicPage({ params }: Params) {
   const preview = await loadOwnLabPagePreview();
   if (preview && preview.slug === slug) {
     const reason = !preview.planOk
-      ? "باقتك الحالية مش بتفتح الصفحة للدكاترة. رقّي الباقة عشان تبقى متاحة."
+      ? "الصفحة مش متاحة للدكاترة لأن الاشتراك مش مفعّل. اشترك عشان تبقى متاحة."
       : !preview.isPublished
         ? "الصفحة لسه مش منشورة، فالدكاترة شايفين «غير متاحة»."
         : "الصفحة دي معاينة.";

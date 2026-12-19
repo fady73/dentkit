@@ -21,7 +21,6 @@ const DESTRUCTIVE = [
   "downgradeToTrial",
   "cancelRenewal",
   "regenerateDoctorLink",
-  "disconnectWhatsapp",
 ];
 
 function walk(dir: string, out: string[] = []): string[] {

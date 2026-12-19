@@ -7,10 +7,7 @@ import {
   billingCycle,
   effectivePlan,
   hasFeature,
-  minPlanFor,
-  purchasablePlan,
   normalizePlanKey,
-  planName,
   type EffectivePlan,
   type FeatureKey,
 } from "@/lib/plans";
@@ -86,7 +83,8 @@ export async function activeUsersCount(supabase: SupabaseClient): Promise<number
   return count ?? 0;
 }
 
-export const UPGRADE_HINT = "رقّي باقتك وادفع أونلاين من صفحة الاشتراك.";
+// باقة واحدة: مفيش "رقّي"، الحل الوحيد إنه يشترك
+export const UPGRADE_HINT = "اشترك من صفحة الاشتراك عشان تكمّل.";
 
 // خطأ الـ trigger لما المعمل يحاول يضيف طلب من غير اشتراك شغّال (migration 056)
 export const SUBSCRIPTION_EXPIRED_ERROR = "subscription_expired";
@@ -96,7 +94,7 @@ export const SUBSCRIPTION_EXPIRED_MESSAGE = "فترة التجربة أو الا
 export async function featureBlockedMessage(labId: string, feature: FeatureKey): Promise<string | null> {
   const access = await getLabAccess(labId);
   if (hasFeature(access, feature)) return null;
-  return `${FEATURE_LABELS[feature]} متاحة في باقة ${planName(purchasablePlan(minPlanFor(feature)))}. ${UPGRADE_HINT}`;
+  return `${FEATURE_LABELS[feature]} مش متاحة دلوقتي. ${UPGRADE_HINT}`;
 }
 
 // أخطاء الحدود اللي بيرميها الـ trigger في الداتابيز

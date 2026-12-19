@@ -4,7 +4,6 @@ import { canUploadOrderFiles } from "@/lib/drive";
 import { requireSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { getCatalog, getWorkTypes } from "@/lib/queries";
-import { getWhatsAppSettings } from "@/lib/whatsapp";
 import { cairoToday } from "@/lib/domain/dates";
 import { orderCode } from "@/lib/types";
 import { seesMoney } from "@/lib/domain/status";
@@ -24,7 +23,7 @@ export default async function NewOrderPage({
   const supabase = await createClient();
   const isOwner = seesMoney(ctx.role);
 
-  const [doctors, catalog, workTypes, settings, assignees] = await Promise.all([
+  const [doctors, catalog, workTypes, assignees] = await Promise.all([
     // الفني بيقرا الاسم بس من الـ directory. العيادة للمالك.
     isOwner
       ? supabase
@@ -36,7 +35,6 @@ export default async function NewOrderPage({
     getCatalog(),
     // الأسعار الافتراضية لصاحب المعمل بس
     isOwner ? getWorkTypes() : Promise.resolve([]),
-    getWhatsAppSettings(supabase),
     // الإسناد لفني للمالك بس
     isOwner ? loadAssignees(supabase) : Promise.resolve([]),
   ]);
@@ -88,7 +86,6 @@ export default async function NewOrderPage({
         defaultPrices={defaultPrices}
         initial={initial}
         followUpLabel={followUpLabel}
-        whatsappDefault={settings.on_order_created}
         today={cairoToday()}
         driveConnected={await canUploadOrderFiles(ctx.lab.id)}
       />

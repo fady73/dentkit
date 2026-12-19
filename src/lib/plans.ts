@@ -121,18 +121,15 @@ export const PLANS: readonly Plan[] = [
     name: "احترافي",
     tagline: "لمعمل بفريق وحسابات",
     limits: { orders_per_month: null, users: 5 },
-    features: ["technician_roles", "expenses", "recurring_expenses", "net_profit"],
+    // الباقة الوحيدة اللي بتتباع (DentKit): فيها كل الميزات الشغّالة، فمفيش حاجة تتقفل وتطلب ترقية
+    features: ["technician_roles", "expenses", "recurring_expenses", "net_profit", "profit_per_item", "profit_per_doctor"],
   },
   {
     key: "enterprise",
     name: "مؤسسات",
     tagline: "لمعمل كبير بأكتر من فريق",
     limits: { orders_per_month: null, users: null },
-    features: [
-      "profit_per_item",
-      "profit_per_doctor",
-      ...COMING_SOON_FEATURES,
-    ],
+    features: [...COMING_SOON_FEATURES],
     contact: true,
   },
 ];
@@ -184,13 +181,29 @@ export function featuresOf(subject: PlanSubject): Set<FeatureKey> {
   return all;
 }
 
+/**
+ * حساب شغّال (في التجربة أو مشترك، مش مقفول): كل الميزات الشغّالة مفتوحة مهما كانت الباقة المتسجلة.
+ * باقة واحدة: مفيش ميزة تتقفل على حد شغّال، والقفل الوحيد هو قفل الحساب كله لما التجربة أو الاشتراك يخلص.
+ */
+function isActiveAccess(subject: PlanSubject): boolean {
+  // "trial" هنا هي الباقة المجانية القديمة (قبل migration 056). بعد 056 التجربة نفسها باقة pro لمدة 14 يوم
+  if (typeof subject !== "object" || subject.plan === "trial") return false;
+  return "locked" in subject && subject.locked === false && "expired" in subject && subject.expired === false;
+}
+
+/** الباقة الوحيدة اللي بتتباع: حدودها هي حدود أي حساب شغّال */
+const SOLD_PLAN: PlanKey = "pro";
+
 export function hasFeature(subject: PlanSubject, feature: FeatureKey): boolean {
+  if (isActiveAccess(subject) && (ACTIVE_FEATURES as readonly string[]).includes(feature)) return true;
   return featuresOf(subject).has(feature);
 }
 
 /** حد الباقة. null يعني من غير حد */
 export function getLimit(subject: PlanSubject, limit: LimitKey): PlanLimit {
-  return PLAN_BY_KEY[keyOf(subject)].limits[limit];
+  const key = keyOf(subject);
+  if (isActiveAccess(subject) && PLAN_KEYS.indexOf(key) < PLAN_KEYS.indexOf(SOLD_PLAN)) return PLAN_BY_KEY[SOLD_PLAN].limits[limit];
+  return PLAN_BY_KEY[key].limits[limit];
 }
 
 /** أقل باقة بتفتح الميزة دي (لزرار "متاحة في باقة ...") */

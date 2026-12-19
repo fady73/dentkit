@@ -280,11 +280,11 @@ const BUILDERS: Record<NotifyKind, (p: NotifyParams, audience: NotifyAudience) =
       title: percent !== null && percent >= 100 ? `وصلت للحد الأقصى في ${resource}` : `قربت توصل للحد الأقصى في ${resource}`,
       body:
         used !== null && limit !== null
-          ? `استخدمت ${used} من ${limit} في باقتك الحالية. رقّي الباقة عشان ماتتعطّلش.`
-          : "رقّي الباقة عشان ماتتعطّلش.",
-      url: "/subscription",
+          ? `استخدمت ${used} من ${limit}. لو محتاج أكتر كلّمنا من الدعم الفني ونزوّدهولك.`
+          : "لو محتاج أكتر كلّمنا من الدعم الفني ونزوّدهولك.",
+      url: "/support",
       tag: tagOf("plan_limit", p, "resource"),
-      action: "الاشتراك",
+      action: "الدعم الفني",
     };
   },
 

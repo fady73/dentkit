@@ -61,11 +61,6 @@ export function LabPagePendingStrip({
         >
           <span className="space-x-2">
             <span className="font-medium">{result.error ?? result.ok}</span>
-            {result.upgrade ? (
-              <Link href="/subscription" className="font-semibold text-brand underline underline-offset-4">
-                رقّي الباقة
-              </Link>
-            ) : null}
             {result.orderId ? (
               <Link href={`/orders/${result.orderId}`} className="font-semibold text-brand underline underline-offset-4">
                 افتح الطلب

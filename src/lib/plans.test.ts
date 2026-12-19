@@ -106,8 +106,9 @@ describe("الميزات (hasFeature)", () => {
       no: ["technician_roles", "expenses", "recurring_expenses", "net_profit", "profit_per_item"],
     },
     pro: {
-      yes: ["doctor_intake", "lab_public_page", "payment_collection", "technician_roles", "expenses", "recurring_expenses", "net_profit"],
-      no: ["profit_per_item", "profit_per_doctor"],
+      yes: ["doctor_intake", "lab_public_page", "payment_collection", "technician_roles", "expenses", "recurring_expenses", "net_profit", "profit_per_item", "profit_per_doctor"],
+      // الباقة الوحيدة: كل الميزات الشغّالة مفتوحة، فمفيش "رقّي" في أي صفحة
+      no: [],
     },
     enterprise: {
       yes: ["expenses", "profit_per_item", "profit_per_doctor", ...COMING_SOON_FEATURES],
@@ -143,7 +144,7 @@ describe("الميزات (hasFeature)", () => {
     expect(minPlanFor("payment_collection")).toBe("basic");
     expect(minPlanFor("payment_reminders")).toBe("basic");
     expect(minPlanFor("expenses")).toBe("pro");
-    expect(minPlanFor("profit_per_item")).toBe("enterprise");
+    expect(minPlanFor("profit_per_item")).toBe("pro");
   });
 
   it("إشعارات الدكتور في الـ edge function بتطابق الإعداد", () => {

@@ -12,7 +12,6 @@ import {
   IdCard,
   Loader2,
   ListChecks,
-  MessageCircle,
   RotateCcw,
   ShieldCheck,
   Smile,
@@ -54,7 +53,6 @@ type Props = {
     parent_id?: string;
   };
   followUpLabel?: string;
-  whatsappDefault: boolean;
   today: string;
   /** درايف المعمل مربوط (أو الرفع على Supabase). false = الملفات مش هتترفع */
   driveConnected?: boolean;
@@ -174,7 +172,6 @@ export function OrderForm({
   defaultPrices,
   initial,
   followUpLabel,
-  whatsappDefault,
   today,
   driveConnected,
 }: Props) {
@@ -195,7 +192,6 @@ export function OrderForm({
   const [notes, setNotes] = useState(initial.notes ?? "");
   const [priceText, setPriceText] = useState(initial.price ?? "");
   const [priceEdited, setPriceEdited] = useState(initial.price !== undefined);
-  const [whatsapp, setWhatsapp] = useState(whatsappDefault);
   const [files, setFiles] = useState<File[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
@@ -272,7 +268,6 @@ export function OrderForm({
           priceText: priceEdited ? priceText : "",
           priceEdited,
           teeth,
-          whatsapp,
         }),
       );
       setSavedAt(new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }));
@@ -306,7 +301,6 @@ export function OrderForm({
       if (Array.isArray(draft.teeth)) {
         setTeeth(normalizeTeeth(draft.teeth.filter((t): t is string => typeof t === "string")));
       }
-      if (typeof draft.whatsapp === "boolean") setWhatsapp(draft.whatsapp);
       setSavedAt("مسودة مسترجعة");
     } catch {
       // مسودة تالفة، نتجاهلها
@@ -332,7 +326,7 @@ export function OrderForm({
     const timer = setTimeout(saveDraft, 600);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated, draftReady, doctorId, patient, procedure, shade, dueDate, notes, material, margin, finish, priceText, priceEdited, teeth, whatsapp]);
+  }, [hydrated, draftReady, doctorId, patient, procedure, shade, dueDate, notes, material, margin, finish, priceText, priceEdited, teeth]);
 
   // لو الحفظ فشل (خطأ تحقق) نرجّع المسودة لأننا مسحناها عند الإرسال
   useEffect(() => {
@@ -907,19 +901,6 @@ export function OrderForm({
             ) : null}
           </div>
 
-          <label className="flex cursor-pointer items-center gap-3 rounded-lg bg-h-c3e7e4/30 p-3 transition-colors hover:bg-h-c3e7e4/50">
-            <input
-              type="checkbox"
-              name="whatsapp"
-              checked={whatsapp}
-              onChange={(e) => setWhatsapp(e.target.checked)}
-              className="size-4 cursor-pointer accent-brand"
-            />
-            <MessageCircle size={20} className="shrink-0 text-h-25d366" />
-            <span className="text-sm font-medium">
-              إرسال تأكيد الاستلام وتفاصيل الطلب على واتساب الدكتور فور الحفظ
-            </span>
-          </label>
         </Card>
 
         {/* ----- المجسم ----- */}

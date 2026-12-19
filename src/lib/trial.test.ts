@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { TRIAL_DAYS, effectivePlan } from "./plans";
+import { ACTIVE_FEATURES, TRIAL_DAYS, effectivePlan, getLimit, hasFeature } from "./plans";
 import { planSubscriptionExpiring } from "./notify-scheduled";
 import { buildNotification } from "./notify-templates";
 
@@ -57,12 +57,39 @@ describe("تنبيه نهاية التجربة", () => {
 });
 
 describe("عدد المعامل في الصفحة الرئيسية", () => {
-  it("بيتقرّب لتحت ومبيظهرش لو قليل", async () => {
+  it("بيعرض العدد الحقيقي ومبيظهرش لو قليل", async () => {
     const { labsBadge } = await import("./landing-stats");
     expect(labsBadge(null)).toBeNull();
     expect(labsBadge(4)).toBeNull();
-    expect(labsBadge(5)).toBe("+5");
-    expect(labsBadge(17)).toBe("+15");
-    expect(labsBadge(20)).toBe("+20");
+    expect(labsBadge(5)).toBe("5");
+    expect(labsBadge(17)).toBe("17");
+    expect(labsBadge(18)).toBe("18");
+    expect(labsBadge(20)).toBe("20");
+  });
+});
+
+describe("في التجربة كل حاجة مفعّلة، ومفيش زرار اشتراك جوه البرنامج", () => {
+  const today = "2026-12-10";
+
+  it("أي حساب شغّال (تجربة أو مشترك) كل الميزات الشغّالة مفتوحة، حتى لو الباقة المتسجلة أقل", () => {
+    for (const plan of ["basic", "pro"] as const) {
+      const onTrial = effectivePlan(plan, "2026-12-20", today, "2026-12-20");
+      expect(onTrial.onTrial).toBe(true);
+      for (const feature of ACTIVE_FEATURES) expect(hasFeature(onTrial, feature), `${plan} → ${feature}`).toBe(true);
+      expect(getLimit(onTrial, "orders_per_month")).toBeNull();
+    }
+  });
+
+  it("الحساب المقفول مفيهوش ميزات (وبيتحوّل لصفحة الاشتراك)", () => {
+    const locked = effectivePlan("pro", "2026-12-01", today, "2026-12-01");
+    expect(locked.locked).toBe(true);
+    expect(hasFeature(locked, "expenses")).toBe(false);
+  });
+
+  it("مفيش زرار اشتراك أو ترقية في البانر ولا كارت القفل", () => {
+    for (const file of ["src/components/plan-banner.tsx", "src/components/feature-lock.tsx", "src/components/team-forms.tsx", "src/components/lab-page-pending-strip.tsx"]) {
+      const source = readFileSync(join(process.cwd(), file), "utf8");
+      expect(source, file).not.toMatch(/اشترك الآن|رقّي|href="\/subscription"|UpgradeLink/);
+    }
   });
 });

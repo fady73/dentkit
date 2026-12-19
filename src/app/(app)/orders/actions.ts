@@ -9,14 +9,11 @@ import { createClient } from "@/lib/supabase/server";
 import { requireSession } from "@/lib/session";
 import { fail, text, type ActionState } from "@/lib/action-state";
 import { isShade } from "@/lib/domain/catalog";
-import { cairoToday, formatDateAr, isValidIsoDate } from "@/lib/domain/dates";
+import { cairoToday, isValidIsoDate } from "@/lib/domain/dates";
 import { parsePriceInput } from "@/lib/domain/pricing";
 import { bridgePontics, normalizeTeeth } from "@/lib/domain/teeth";
 import { checkTransition, dueDateAfterConfirm, isOrderStatus, seesMoney, type OrderStatus } from "@/lib/domain/status";
-import { doctorMessageUrl } from "@/lib/doctor-link";
 import { getDirectoryDoctor } from "@/lib/doctor-directory";
-import { orderReadyMessage, orderReceivedMessage, withLabSignature } from "@/lib/domain/messages";
-import { deliverMessage, getWhatsAppSettings, queueMessage } from "@/lib/whatsapp";
 import { orderCode } from "@/lib/types";
 import { getLabAccess, ordersThisCycle, UPGRADE_HINT } from "@/lib/plan-access";
 import { getLimit, planName } from "@/lib/plans";
@@ -298,32 +295,6 @@ export async function createOrder(_prev: OrderFormState, formData: FormData): Pr
     if (assigned) after(() => fireNotify(assigned));
   }
 
-  if (formData.get("whatsapp") === "on") {
-    after(async () => {
-    const settings = await getWhatsAppSettings(supabase);
-    if (settings.on_order_created) {
-      const messageId = await queueMessage(supabase, {
-        labId: ctx.lab.id,
-        doctorId,
-        orderId: id,
-        kind: "order_received",
-        body: withLabSignature(
-          orderReceivedMessage({
-            number: orderCode(created.number),
-            procedure: catalogItem.name,
-            dueDate,
-            url: await doctorMessageUrl(ctx.lab.id, doctorId, `/orders/${id}`),
-          }),
-          ctx.lab.name,
-        ),
-        template: "order_received",
-        params: [orderCode(created.number), catalogItem.name, formatDateAr(dueDate), ctx.lab.name],
-      });
-      if (messageId) await deliverMessage(messageId);
-    }
-    });
-  }
-
   revalidatePath("/today");
   revalidatePath("/orders");
   const uploadQuery = notConnected
@@ -396,29 +367,6 @@ export async function changeStatus(_prev: ActionState, formData: FormData): Prom
     at: new Date(),
   });
   if (techNotice) fireNotify(techNotice);
-
-  if (to === "ready") {
-    const settings = await getWhatsAppSettings(supabase);
-    if (settings.on_ready) {
-      const messageId = await queueMessage(supabase, {
-        labId: ctx.lab.id,
-        doctorId: order.doctor_id,
-        orderId,
-        kind: "order_ready",
-        body: withLabSignature(
-          orderReadyMessage({
-            number: orderCode(order.number),
-            patient: order.patient_name,
-            url: await doctorMessageUrl(ctx.lab.id, order.doctor_id, `/orders/${orderId}`),
-          }),
-          ctx.lab.name,
-        ),
-        template: "order_ready",
-        params: [orderCode(order.number), ctx.lab.name],
-      });
-      if (messageId) await deliverMessage(messageId);
-    }
-  }
 
   revalidatePath("/today");
   revalidatePath("/orders");

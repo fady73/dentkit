@@ -119,7 +119,7 @@ export async function TeamPanel({ flash }: { flash?: TeamFlash }) {
             <p className="mb-4 text-[13px] text-muted">
               الفني بيدخل من صفحة الدخول العادية، وبيشوف الطلبات وحالتها والأسنان والملاحظات بس، من غير أسعار أو فلوس.
             </p>
-            <CreateTechnicianForm labName={ctx.lab.name} upgradeHref={null} />
+            <CreateTechnicianForm labName={ctx.lab.name} />
           </div>
         </div>
       )}

@@ -222,7 +222,7 @@ export type ConvertFailure =
   | "not_found"
   | "error";
 
-/** أسباب بتحتاج ترقية الباقة (رسالة فيها لينك الاشتراك) */
+/** أسباب حلها الاشتراك (رسالة فيها لينك صفحة الاشتراك) */
 export function needsUpgrade(reason: ConvertFailure): boolean {
   return reason === "plan_limit" || reason === "feature_off";
 }
@@ -230,11 +230,11 @@ export function needsUpgrade(reason: ConvertFailure): boolean {
 export function failureMessage(reason: ConvertFailure, context: { limit?: number | null } = {}): string {
   switch (reason) {
     case "plan_limit":
-      return `وصلت لحد طلبات باقتك${context.limit ? ` (${context.limit} طلب كل 30 يوم)` : ""}، فالطلب ده ما نزلش أوردر. رقّي الباقة وبعدين اضغط «حوّله لطلب».`;
+      return `وصلت لحد الطلبات${context.limit ? ` (${context.limit} طلب كل 30 يوم)` : ""}، فالطلب ده ما نزلش أوردر. اشترك وبعدين اضغط «حوّله لطلب».`;
     case "daily_cap":
       return `طلبات صفحة المعمل في آخر 24 ساعة عدّت ${LAB_PAGE_DAILY_AUTO_ORDERS}، فالطلب ده مستني مراجعتك (حماية من الإغراق).`;
     case "feature_off":
-      return "صفحة المعمل مش ضمن باقتك الحالية، فالطلب ما نزلش أوردر. رقّي الباقة وبعدين حوّله.";
+      return "صفحة المعمل مش شغّالة لأن الاشتراك مش مفعّل، فالطلب ما نزلش أوردر. اشترك وبعدين حوّله.";
     case "doctor_failed":
       return "ما قدرناش نضيف الدكتور أوتوماتيك. أضفه من صفحة الدكاترة وبعدين اضغط «حوّله لطلب».";
     case "teeth_missing":

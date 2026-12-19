@@ -3,10 +3,10 @@ import { createAdminClient, hasAdminKey } from "@/lib/supabase/admin";
 /** أقل عدد نعرضه في الصفحة الرئيسية. تحته الجملة بتختفي بدل ما تبان صغيرة */
 export const MIN_LABS_TO_SHOW = 5;
 
-/** بنقرّب لتحت لأقرب 5 ونكتب "+": 17 معمل بتظهر "+15". الرقم عمره ما يبقى أكبر من الحقيقي */
+/** بنعرض العدد الحقيقي للمعامل، من غير تقريب أو زيادة وهمية */
 export function labsBadge(count: number | null): string | null {
   if (count === null || count < MIN_LABS_TO_SHOW) return null;
-  return `+${Math.floor(count / 5) * 5}`;
+  return String(count);
 }
 
 // عدد المعامل اللي استخدمت البرنامج فعلًا: سجّلت طلب واحد على الأقل ومش موقوفة.
