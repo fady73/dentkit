@@ -5,6 +5,8 @@ import {
   LifeBuoy,
   PlayCircle,
   Send,
+  Building2,
+  HardDrive,
   Settings,
   Stethoscope,
   Tag,
@@ -15,6 +17,21 @@ import { Card, CardTitle, PageHeader, buttonClass } from "@/components/ui";
 import { requireSession } from "@/lib/session";
 import { ORDER_STATUSES, STATUS_LABELS } from "@/lib/domain/status";
 import { TOUR_QUERY } from "@/lib/onboarding";
+import { SETTINGS_TABS } from "@/lib/settings-tabs";
+
+// جوجل درايف: خطوات الربط وأسئلته (بتطابق تبويب "جوجل درايف" في الإعدادات وصفحة /api/google/drive)
+const DRIVE_STEPS = [
+  "افتح «الإعدادات» ← «جوجل درايف» واضغط «اربط جوجل درايف».",
+  "اختار حساب جوجل بتاع المعمل (يفضّل حساب للمعمل نفسه، مش حساب شخصي لفني).",
+  "وافق على الصلاحية. DentKit بيعمل مجلد اسمه DentKit في الدرايف ويرفع فيه بس.",
+  "خلاص. من دلوقتي أي صورة أو ملف مسح ترفعه مع الطلب بيتحفظ هناك، وتفتحه من صفحة الطلب.",
+];
+
+const DRIVE_FAQ: { q: string; a: string }[] = [
+  { q: "ليه درايف؟", a: "الملفات بتاعتك وفي حسابك إنت، والمساحة من جوجل. محدش من المعامل التانية يقدر يشوفها." },
+  { q: "لو مربطتش درايف؟", a: "البرنامج كله شغّال عادي، بس مش هتقدر ترفع صور أو ملفات مع الطلب." },
+  { q: "لو فصلت الحساب؟", a: "الملفات بتفضل في الدرايف بتاعك، لكن DentKit مش هيقدر يفتحها ولا يرفع جديد لحد ما تربطه تاني." },
+];
 
 export const metadata = { title: "إزاي أبدأ | DentKit" };
 
@@ -22,6 +39,13 @@ type Step = { icon: LucideIcon; title: string; body: string; href: string; actio
 
 // خطوات البداية لصاحب المعمل بالترتيب، كل خطوة معاها هي ليه وفين
 const OWNER_STEPS: Step[] = [
+  {
+    icon: Building2,
+    title: "راجع بيانات المعمل",
+    body: "من «الإعدادات» ← «بيانات المعمل»: الاسم والموبايل والعنوان. دول بيظهروا على الفواتير وإذن التسليم اللي بتطبعه أو تبعته للدكتور.",
+    href: "/settings?tab=lab",
+    action: "بيانات المعمل",
+  },
   {
     icon: Stethoscope,
     title: "ضيف الدكاترة اللي بتشتغل معاهم",
@@ -35,6 +59,13 @@ const OWNER_STEPS: Step[] = [
     body: "في «الإعدادات» ← «أنواع الشغل والأسعار» بتحط السعر الافتراضي لكل نوع. ولو دكتور معين ليه سعر مختلف، افتح صفحته ← تبويب «الأسعار».",
     href: "/settings?tab=work",
     action: "أنواع الشغل",
+  },
+  {
+    icon: HardDrive,
+    title: "اربط جوجل درايف",
+    body: "عشان ترفع صور الحالة وملفات المسح مع الطلب. التفاصيل تحت في «جوجل درايف».",
+    href: "/settings?tab=drive",
+    action: "اربط درايف",
   },
   {
     icon: ClipboardList,
@@ -54,7 +85,7 @@ const OWNER_STEPS: Step[] = [
   {
     icon: Users,
     title: "ضيف الفنيين اللي معاك",
-    body: "من «الإعدادات والفريق» ← «الفريق» ضيف كل فني بإيميل وباسورد. الفني بيشوف الطلبات ويحدّث حالتها، لكن مش بيشوف الفلوس والحسابات.",
+    body: "من «الإعدادات والفريق» ← «الفريق»: ابعتله لينك دعوة على واتساب وهو يعمل حسابه بنفسه، أو اعمل حسابه بإيميل وباسورد. الفني بيشوف الطلبات ويحدّث حالتها، لكن مش بيشوف الفلوس والحسابات.",
     href: "/settings?tab=team",
     action: "الفريق",
     optional: true,
@@ -145,7 +176,7 @@ export default async function HelpPage() {
 
       {isOwner ? (
         <Card>
-          <CardTitle>ابدأ في 5 خطوات</CardTitle>
+          <CardTitle>ابدأ في {OWNER_STEPS.length} خطوات</CardTitle>
           <ul className="divide-y divide-line">
             {OWNER_STEPS.map((step, index) => (
               <SectionStep key={step.title} step={step} index={index} />
@@ -161,6 +192,60 @@ export default async function HelpPage() {
           </p>
         </Card>
       )}
+
+      {isOwner ? (
+        <Card>
+          <CardTitle
+            aside={
+              <Link href="/settings?tab=drive" className={buttonClass("secondary", "sm")}>
+                <HardDrive size={16} />
+                افتح الربط
+              </Link>
+            }
+          >
+            جوجل درايف: صور الحالات وملفات المسح
+          </CardTitle>
+          <div className="flex flex-col gap-5 px-5 py-5">
+            <ol className="flex flex-col gap-3">
+              {DRIVE_STEPS.map((text, index) => (
+                <li key={text} className="flex items-start gap-3 text-sm leading-6">
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-h-e6f4f3 text-[13px] font-semibold text-brand">
+                    {index + 1}
+                  </span>
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ol>
+            <dl className="grid gap-3 sm:grid-cols-3">
+              {DRIVE_FAQ.map((item) => (
+                <div key={item.q} className="rounded-lg bg-h-f8f9fc p-3">
+                  <dt className="text-[13px] font-semibold">{item.q}</dt>
+                  <dd className="mt-1 text-[13px] leading-6 text-muted">{item.a}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </Card>
+      ) : null}
+
+      {isOwner ? (
+        <Card>
+          <CardTitle>الإعدادات: كل حاجة فين</CardTitle>
+          <ul className="grid gap-px bg-line sm:grid-cols-2">
+            {SETTINGS_TABS.map(({ key, label, description, icon: Icon }) => (
+              <li key={key} className="bg-h-ffffff">
+                <Link href={`/settings?tab=${key}`} className="flex h-full items-start gap-3 px-5 py-4 transition-colors hover:bg-h-f9fafb">
+                  <Icon size={18} className="mt-0.5 shrink-0 text-brand" />
+                  <span>
+                    <span className="block text-sm font-medium">{label}</span>
+                    <span className="mt-0.5 block text-[13px] leading-5 text-muted">{description}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
 
       <Card>
         <CardTitle>حالات الطلب</CardTitle>
