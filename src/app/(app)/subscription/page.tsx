@@ -1,8 +1,8 @@
-import { CalendarCheck, CalendarClock, Check, CreditCard, Crown, Hourglass, Lock, RefreshCw } from "lucide-react";
+import { CalendarCheck, CalendarClock, Check, CreditCard, Crown, Hourglass, Lock, MessageCircle, RefreshCw } from "lucide-react";
 import clsx from "clsx";
 import { Banner, Card, Pill, buttonClass } from "@/components/ui";
 import { ConfirmDelete } from "@/components/confirm-delete";
-import { AutoCheckout } from "@/components/auto-checkout";
+import { subscribeLink } from "@/lib/plan-upgrade";
 import { requireOwner } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { accessFrom } from "@/lib/plan-access";
@@ -31,23 +31,21 @@ const PLAN_ITEMS = [
   ...OPEN_TO_ALL,
 ];
 
-function CheckoutButton({ label, full }: { label: string; full?: boolean }) {
+// الاشتراك بيتم على واتساب صاحب المنصة برسالة جاهزة
+function SubscribeButton({ label, href, full }: { label: string; href: string; full?: boolean }) {
   return (
-    <form action="/api/xpay/checkout" method="post">
-      <input type="hidden" name="plan" value="pro" />
-      <button className={clsx(buttonClass("primary"), full && "w-full")}>
-        <CreditCard size={18} />
-        {label}
-      </button>
-    </form>
+    <a href={href} target="_blank" rel="noreferrer" className={clsx(buttonClass("primary"), full && "w-full")}>
+      <MessageCircle size={18} />
+      {label}
+    </a>
   );
 }
 
-export default async function SubscriptionPage({ searchParams }: { searchParams: Promise<{ checkout?: string }> }) {
-  const { checkout } = await searchParams;
+export default async function SubscriptionPage() {
   const ctx = await requireOwner({ allowLocked: true });
   const supabase = await createClient();
   const today = cairoToday();
+  const subscribeHref = subscribeLink(ctx.lab.name);
 
   // الأعمدة الجديدة ممكن تكون لسه مش موجودة (018 / 056)، فبنقرا الأساسي لو فشل
   let { data, error } = await supabase
@@ -112,7 +110,6 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
 
   return (
     <div className="flex flex-col gap-6">
-      {checkout === "pro" ? <AutoCheckout /> : null}
       <div className="flex items-center gap-3">
         <span className="flex size-11 items-center justify-center rounded-lg bg-h-e9edff text-brand">
           <CreditCard size={24} />
@@ -139,7 +136,7 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
                 </p>
               </div>
             </div>
-            <CheckoutButton label="اشترك الآن — 800 جنيه" />
+            <SubscribeButton href={subscribeHref} label="اشترك على واتساب — 800 جنيه" />
           </div>
         </Card>
       ) : null}
@@ -183,7 +180,10 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {access.locked ? null : (
-              <CheckoutButton label={access.onTrial ? "اشترك الآن — 800 جنيه" : "جدّد الاشتراك — 800 جنيه"} />
+              <SubscribeButton
+                href={subscribeHref}
+                label={access.onTrial ? "اشترك على واتساب — 800 جنيه" : "جدّد على واتساب — 800 جنيه"}
+              />
             )}
             {!access.locked && !access.onTrial && !cancelRequested ? (
               <ConfirmDelete
@@ -224,14 +224,11 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
                 <span className="font-semibold">جنيه</span>
                 <span className="text-[12px] text-muted">/ شهريًا</span>
               </p>
-              <p className="mt-1 text-[12px] text-muted">+ رسوم معالجة الدفع تظهر قبل التأكيد</p>
+              <p className="mt-1 text-[12px] text-muted">ابعتلنا على واتساب ونفعّلك الاشتراك</p>
             </div>
             <p className="text-[13px] leading-6 text-muted">
               كل معمل جديد بياخد <strong className="text-ink">{TRIAL_DAYS} يوم تجربة مجانية</strong> بكل المميزات من غير
               بطاقة. بعد التجربة الحساب بيتقفل لحد ما تشترك، وبياناتك بتفضل محفوظة.
-            </p>
-            <p className="text-[12px] leading-5 text-muted">
-              مثال الدفع بالبطاقة: 800 + 23.08 رسوم = 823.08 جنيه. الرسوم ممكن تختلف حسب وسيلة الدفع.
             </p>
           </div>
           <ul className="grid content-start gap-2 text-[13px] leading-5 sm:grid-cols-2">
